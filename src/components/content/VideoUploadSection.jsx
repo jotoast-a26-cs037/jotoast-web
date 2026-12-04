@@ -2,7 +2,6 @@ import {
   UploadCloud,
   FileVideo,
   Film,
-  Plus,
   Trash2,
   AlertCircle,
   CheckCircle2,
@@ -81,14 +80,7 @@ export function VideoUploadSection({
             <span className="font-semibold text-slate-700">
               Daftar Klip Video ({videos.length})
             </span>
-            <button
-              type="button"
-              onClick={onAddSampleVideo}
-              className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium cursor-pointer"
-            >
-              <Plus className="size-3" />
-              Tambah Klip Mock
-            </button>
+            <span className="text-[11px] text-slate-400">Maks. 5 video</span>
           </div>
 
           {videos.length === 0 ? (

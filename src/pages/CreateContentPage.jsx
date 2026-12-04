@@ -6,7 +6,19 @@ import { PresetSelector } from "@/components/content/PresetSelector";
 import { ProductInfoForm } from "@/components/content/ProductInfoForm";
 import { VideoUploadSection } from "@/components/content/VideoUploadSection";
 import { contentSchema } from "@/validations/contentSchema";
-import { JOTOAST_PRESETS, INITIAL_MOCK_VIDEOS } from "@/data/mockData";
+import { JOTOAST_PRESETS } from "@/data/mockData";
+import {
+  readVideoMeta,
+  uploadVideo,
+  createContent,
+  apiErrorMessage,
+} from "@/lib/contentApi";
+
+const formatDuration = (s) => {
+  if (!s) return "--:--";
+  const t = Math.round(s);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
 
 export default function CreateContentPage() {
   const navigate = useNavigate();
@@ -47,7 +59,7 @@ export default function CreateContentPage() {
   });
 
   const [errors, setErrors] = useState({});
-  const [videos, setVideos] = useState(INITIAL_MOCK_VIDEOS);
+  const [videos, setVideos] = useState([]);
   const [videoError, setVideoError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activePreset, setActivePreset] = useState("toast-beef-egg");
@@ -93,24 +105,30 @@ export default function CreateContentPage() {
   };
 
   // Handle Mock File Selection
-  const handleFileSelect = (e) => {
+  const handleFileSelect = async (e) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = ""; // supaya file yang sama bisa dipilih lagi
     if (!files.length) return;
 
     setVideoError("");
-    const newVideos = files.map((file, idx) => ({
-      id: `uploaded-${Date.now()}-${idx}`,
-      name: file.name,
-      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      duration: "00:10",
-      resolution: "1080x1920",
-      status: "ready",
-      progress: 100,
-    }));
-
+    const newVideos = await Promise.all(
+      files.map(async (file, idx) => {
+        const meta = await readVideoMeta(file);
+        return {
+          id: `uploaded-${Date.now()}-${idx}`,
+          file, // file asli, dipakai saat submit
+          name: file.name,
+          size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+          durationSeconds: meta.durationSeconds,
+          duration: formatDuration(meta.durationSeconds),
+          resolution: meta.width ? `${meta.width}x${meta.height}` : "-",
+          status: "ready",
+          progress: 100,
+        };
+      })
+    );
     setVideos((prev) => [...prev, ...newVideos]);
   };
-
   // Remove Video from list
   const handleRemoveVideo = (id) => {
     setVideos((prev) => prev.filter((v) => v.id !== id));
@@ -118,25 +136,14 @@ export default function CreateContentPage() {
 
   // Add sample demo video if list is empty
   const handleAddSampleVideo = () => {
-    const sample = {
-      id: `sample-${Date.now()}`,
-      name: `sample_jotoast_cut_${videos.length + 1}.mp4`,
-      size: "16.8 MB",
-      duration: "00:11",
-      resolution: "1080x1920",
-      status: "ready",
-      progress: 100,
-    };
-    setVideos((prev) => [...prev, sample]);
-    setVideoError("");
+    setVideoError("Video contoh tidak tersedia. Unggah video asli dari perangkat.");
   };
 
   // Submit Handler with Joi validation
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setVideoError("");
 
-    // Validate form fields with Joi
     const { error } = contentSchema.validate(formData, { abortEarly: false });
     if (error) {
       const validationErrors = {};
@@ -148,29 +155,40 @@ export default function CreateContentPage() {
       return;
     }
 
-    // Validate minimum video upload (FR-03)
     if (videos.length === 0) {
       setVideoError("Minimal unggah 1 video mentah untuk dianalisis oleh AI.");
+      return;
+    }
+    if (videos.length > 5) {
+      setVideoError("Maksimal 5 video per konten.");
       return;
     }
 
     setErrors({});
     setIsSubmitting(true);
-
-    // Simulate saving session payload & navigate to status process page
-    sessionStorage.setItem(
-      "currentContentJob",
-      JSON.stringify({
-        ...formData,
-        videoCount: videos.length,
-        startedAt: new Date().toISOString(),
-      })
-    );
-
-    submitTimerRef.current = setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const keys = [];
+      for (const v of videos) {
+        keys.push(await uploadVideo(v.file, v.durationSeconds));
+      }
+      const { id } = await createContent(formData, keys);
+      sessionStorage.setItem(
+        "currentContentJob",
+        JSON.stringify({
+          ...formData,
+          id,
+          videoCount: videos.length,
+          startedAt: new Date().toISOString(),
+        })
+      );
       navigate("/process");
-    }, 800);
+    } catch (err) {
+      setVideoError(
+        apiErrorMessage(err, "Gagal mengirim konten. Pastikan server API berjalan.")
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleResetForm = () => {
