@@ -8,12 +8,13 @@ export function VerticalVideoPreview({
   headerTitle = "Preview Video Vertikal",
   badgeLabel = "9:16 (720x1280)",
   productName,
-  audioTitle = "Musik Latar Nusantara Beat • 28s",
-  duration = "00:28",
+  audioTitle = "",
+  duration = "00:00",
   resolution = "HD 720p",
   formatLabel = "Format: MP4 (H.264)",
   downloadButtonText = "Simpan File",
   backgroundClass,
+  videoUrl,
   onDownload,
   className,
 }) {
@@ -24,7 +25,6 @@ export function VerticalVideoPreview({
         className
       )}
     >
-      {/* Card Header Bar */}
       <div className="p-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
           <Film className="size-4 text-primary" />
@@ -35,59 +35,38 @@ export function VerticalVideoPreview({
         </Badge>
       </div>
 
-      {/* Video Player 9:16 Aspect Area */}
-      <div
-        className={cn(
-          "relative aspect-[9/16] w-full flex flex-col items-center justify-center p-6 text-center overflow-hidden group",
-          backgroundClass ? `bg-gradient-to-br ${backgroundClass}` : "bg-slate-900"
-        )}
-      >
+      {videoUrl ? (
+        <video
+          key={videoUrl}
+          src={videoUrl}
+          controls
+          playsInline
+          preload="metadata"
+          className="aspect-[9/16] w-full bg-black object-contain"
+        />
+      ) : (
         <div
           className={cn(
-            "absolute inset-0 pointer-events-none transition-colors",
-            backgroundClass
-              ? "bg-black/40 group-hover:bg-black/30"
-              : "bg-gradient-to-t from-black/80 via-transparent to-black/30"
+            "relative aspect-[9/16] w-full flex flex-col items-center justify-center p-6 text-center overflow-hidden",
+            backgroundClass ? `bg-gradient-to-br ${backgroundClass}` : "bg-slate-900"
           )}
-        />
-
-        {/* Decorative Simulation Content */}
-        <div className="relative z-10 flex flex-col gap-3">
-          <div
-            className={cn(
-              "size-16 rounded-full flex items-center justify-center shadow-lg mx-auto group-hover:scale-110 transition-transform cursor-pointer",
-              backgroundClass
-                ? "bg-white/20 backdrop-blur-md text-white"
-                : "bg-primary/90 text-primary-foreground"
-            )}
-          >
-            <Video className="size-8" />
+        >
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="relative z-10 flex flex-col items-center gap-3">
+            <div className="size-16 rounded-full bg-white/20 flex items-center justify-center">
+              <Video className="size-8" />
+            </div>
+            <p className="font-bold text-sm">{productName}</p>
+            {audioTitle && <p className="text-xs text-amber-200">{audioTitle}</p>}
+            <p className="text-[11px] text-slate-300">Video belum tersedia</p>
           </div>
-          <div>
-            <p className="font-bold text-sm text-white drop-shadow-md">
-              {productName}
-            </p>
-            {audioTitle && (
-              <p
-                className={cn(
-                  "text-xs drop-shadow-sm font-medium mt-0.5",
-                  backgroundClass ? "text-amber-200" : "text-amber-300"
-                )}
-              >
-                {audioTitle}
-              </p>
-            )}
+          <div className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between text-[11px] text-slate-300">
+            <span>{duration}</span>
+            <span className="bg-white/20 px-2 py-0.5 rounded text-[10px]">{resolution}</span>
           </div>
         </div>
+      )}
 
-        {/* Bottom Time & Resolution Badge */}
-        <div className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between text-[11px] text-slate-300">
-          <span>00:00 / {duration}</span>
-          <span className="bg-white/20 px-2 py-0.5 rounded text-[10px]">{resolution}</span>
-        </div>
-      </div>
-
-      {/* Footer Actions */}
       <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs">
         <span className="text-slate-400 text-[11px]">{formatLabel}</span>
         <Button

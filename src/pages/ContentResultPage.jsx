@@ -160,6 +160,7 @@ export default function ContentResultPage() {
             resolution="HD 720p"
             formatLabel="Format: MP4 (H.264)"
             downloadButtonText="Simpan File"
+            videoUrl={videoReady ? data.videoUrl : null}
             onDownload={handleDownload}
           />
         </div>

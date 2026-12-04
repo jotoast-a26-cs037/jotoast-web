@@ -231,6 +231,7 @@ export default function ContentHistoryDetailPage() {
             formatLabel={`Gaya: ${input.videoStyle ?? "-"}`}
             downloadButtonText="Simpan File"
             backgroundClass="from-amber-400 to-orange-600"
+            videoUrl={videoReady ? item.videoUrl : null}
             onDownload={handleDownload}
           />
         </div>

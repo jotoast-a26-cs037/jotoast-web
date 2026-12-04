@@ -209,7 +209,7 @@ export default function AppLayout() {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>© 2026 Jotoast AI Studio — Asah Capstone Project (A26-CS037)</p>
           <p className="text-slate-400 text-[11px]">
-            Frontend by Ahmad Dani • UMKM Jotoast
+            Tim A26-CS037 • UMKM Jotoast
           </p>
         </div>
       </footer>
