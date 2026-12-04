@@ -28,7 +28,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    email: "",
+    identifier: "",
     password: "",
     rememberMe: false,
   });
@@ -71,31 +71,30 @@ export default function LoginPage() {
 
     setErrors({});
     setIsLoading(true);
-
     try {
-      // Login request to API
-      const response = await axiosInstance.post("/login", {
-        email: formData.email,
+      const response = await axiosInstance.post("/auth/login", {
+        identifier: formData.identifier.trim(),
         password: formData.password,
       });
 
-      setSuccessMessage("Login berhasil! Mengalihkan...");
+      const store = formData.rememberMe ? localStorage : sessionStorage;
       if (response.data?.token) {
-        if (formData.rememberMe) {
-          localStorage.setItem("token", response.data.token);
-        } else {
-          sessionStorage.setItem("token", response.data.token);
-        }
+        store.setItem("token", response.data.token);
+        store.setItem(
+          "user",
+          JSON.stringify(response.data.user ?? { name: formData.identifier.trim() })
+        );
       }
 
+      setSuccessMessage("Login berhasil! Mengalihkan...");
       setTimeout(() => {
-        navigate("/");
-      }, 1000);
+        navigate("/create");
+      }, 600);
     } catch (err) {
       const message =
+        err.response?.data?.error?.message ||
         err.response?.data?.message ||
-        err.message ||
-        "Gagal masuk. Silakan periksa kembali email dan kata sandi Anda.";
+        "Gagal masuk. Periksa kembali username dan kata sandi Anda.";
       setErrorMessage(message);
     } finally {
       setIsLoading(false);
@@ -159,32 +158,32 @@ export default function LoginPage() {
             )}
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-              {/* Input Email */}
+              {/* Input Username */}
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email" className="text-xs sm:text-sm font-medium text-slate-700">
-                  Email
+                <Label htmlFor="identifier" className="text-xs sm:text-sm font-medium text-slate-700">
+                  Username
                 </Label>
                 <div className="relative">
-                  <Mail className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.email ? "text-destructive" : "text-slate-400")} />
+                  <Mail className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.identifier ? "text-destructive" : "text-slate-400")} />
                   <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={formData.email}
+                    id="identifier"
+                    name="identifier"
+                    type="text"
+                    placeholder="Username pemilik"
+                    value={formData.identifier}
                     onChange={handleChange}
-                    aria-invalid={!!errors.email}
+                    aria-invalid={!!errors.identifier}
                     className={cn(
                       "pl-9 py-5 text-sm transition-colors",
-                      errors.email && "border-destructive focus-visible:ring-destructive/30"
+                      errors.identifier && "border-destructive focus-visible:ring-destructive/30"
                     )}
-                    autoComplete="email"
+                    autoComplete="username"
                   />
                 </div>
-                {errors.email && (
+                {errors.identifier && (
                   <p className="text-xs text-destructive font-medium flex items-center gap-1.5 mt-1 animate-in fade-in">
                     <AlertCircle className="size-3.5 shrink-0" />
-                    <span>{errors.email}</span>
+                    <span>{errors.identifier}</span>
                   </p>
                 )}
               </div>
@@ -212,7 +211,7 @@ export default function LoginPage() {
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Minimal 6 karakter"
+                    placeholder="Kata sandi"
                     value={formData.password}
                     onChange={handleChange}
                     aria-invalid={!!errors.password}

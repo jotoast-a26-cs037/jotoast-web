@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
+import { getToken, getUser, logout } from "@/lib/auth";
 import {
   UtensilsCrossed,
   Sparkles,
@@ -16,6 +17,16 @@ import { Separator } from "@/components/ui/separator";
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // Belum login: alihkan ke halaman login
+  if (!getToken()) return <Navigate to="/login" replace />;
+
+  const displayName = getUser()?.name || "Pemilik";
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   const navItems = [
     {
@@ -99,17 +110,21 @@ export default function AppLayout() {
                   <User className="size-4" />
                 </div>
                 <div className="text-left text-xs">
-                  <p className="font-semibold text-slate-800 leading-tight">Didin (Owner)</p>
+                  <p className="font-semibold text-slate-800 leading-tight">{displayName}</p>
                   <p className="text-[10px] text-slate-500">Jotoast UMKM</p>
                 </div>
               </div>
 
-              <Link to="/login" title="Keluar / Ganti Akun">
-                <Button variant="ghost" size="sm" className="text-slate-500 hover:text-red-600 hover:bg-red-50 gap-1.5 text-xs">
-                  <LogOut className="size-3.5" />
-                  <span className="hidden lg:inline">Keluar</span>
-                </Button>
-              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLogout}
+                title="Keluar / Ganti Akun"
+                className="text-slate-500 hover:text-red-600 hover:bg-red-50 gap-1.5 text-xs cursor-pointer"
+              >
+                <LogOut className="size-3.5" />
+                <span className="hidden lg:inline">Keluar</span>
+              </Button>
             </div>
 
             {/* Mobile Hamburger Toggle */}
@@ -134,7 +149,7 @@ export default function AppLayout() {
             <div className="py-2.5 px-3 rounded-xl bg-amber-50/70 border border-amber-200/60 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <User className="size-4 text-amber-700 shrink-0" />
-                <span className="text-xs font-semibold text-amber-900 truncate">Didin (Sayyidi M.) - Owner</span>
+                <span className="text-xs font-semibold text-amber-900 truncate">{displayName}</span>
               </div>
               <Badge variant="outline" className="text-[10px] bg-white shrink-0">UMKM Mode</Badge>
             </div>
@@ -169,14 +184,17 @@ export default function AppLayout() {
             </div>
 
             <Separator className="my-1" />
-            <Link
-              to="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl min-h-[44px]"
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleLogout();
+              }}
+              className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl min-h-[44px] cursor-pointer"
             >
               <LogOut className="size-4 shrink-0" />
-              <span>Keluar ke Halaman Login</span>
-            </Link>
+              <span>Keluar</span>
+            </button>
           </div>
         )}
       </header>

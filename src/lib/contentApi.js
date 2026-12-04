@@ -74,3 +74,9 @@ export function apiErrorMessage(err, fallback) {
 
 export const rateContent = (id, rating) =>
   axiosInstance.post(`/contents/${id}/rating`, { rating }).then((r) => r.data);
+
+export const listContents = () =>
+  axiosInstance.get("/contents", { params: { limit: 100 } }).then((r) => r.data);
+
+export const deleteContent = (id) =>
+  axiosInstance.delete(`/contents/${id}`).then((r) => r.data);
