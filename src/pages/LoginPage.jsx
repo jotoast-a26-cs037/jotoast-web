@@ -8,6 +8,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +87,7 @@ export default function LoginPage() {
         );
       }
 
-      setSuccessMessage("Login berhasil! Mengalihkan...");
+      setSuccessMessage("Berhasil masuk. Mengalihkan...");
       setTimeout(() => {
         navigate("/create");
       }, 600);
@@ -95,7 +96,7 @@ export default function LoginPage() {
         ? "Tidak bisa terhubung ke server. Coba lagi sebentar."
         : err.response?.data?.error?.message ||
           err.response?.data?.message ||
-          "Username atau kata sandi salah.";
+          "Nama pengguna atau kata sandi salah.";
       setErrorMessage(message);
     } finally {
       setIsLoading(false);
@@ -103,25 +104,25 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 bg-background">
+    <div className="relative min-h-screen flex items-center justify-center px-4 py-8 sm:p-6 bg-background">
       <div className="relative w-full max-w-md">
         {/* App Branding */}
         <div className="mb-6 flex flex-col items-center text-center">
           <Link to="/" className="flex flex-col items-center gap-2">
-            <img src={logoBesar} alt="" className="h-24 w-auto" />
-            <span className="font-heading text-4xl font-extrabold tracking-tight text-foreground">
+            <img src={logoBesar} alt="" className="h-14 sm:h-20 w-auto" />
+            <span className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
               JoReel
             </span>
           </Link>
         </div>
 
         {/* Card Form */}
-        <Card className="border-slate-200/80 shadow-xl shadow-black/5">
+        <Card className="border-border shadow-xl shadow-black/5">
           <CardHeader className="text-center pb-2">
-            <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800">
-              Masuk ke JoReel
+            <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+              Masuk
             </CardTitle>
-            <CardDescription className="text-sm text-slate-500">
+            <CardDescription className="text-sm text-foreground/75">
               Gunakan akun pemilik yang diberikan admin.
             </CardDescription>
           </CardHeader>
@@ -149,16 +150,16 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
               {/* Input Username */}
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="identifier" className="text-xs sm:text-sm font-medium text-slate-700">
-                  Username
+                <Label htmlFor="identifier" className="text-xs sm:text-sm font-medium text-foreground">
+                  Nama pengguna
                 </Label>
                 <div className="relative">
-                  <User className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.identifier ? "text-destructive" : "text-slate-400")} />
+                  <User className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.identifier ? "text-destructive" : "text-muted-foreground")} />
                   <Input
                     id="identifier"
                     name="identifier"
                     type="text"
-                    placeholder="Username pemilik"
+                    placeholder="Nama pengguna pemilik"
                     value={formData.identifier}
                     onChange={handleChange}
                     aria-invalid={!!errors.identifier}
@@ -180,12 +181,12 @@ export default function LoginPage() {
               {/* Input Password */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-xs sm:text-sm font-medium text-slate-700">
-                    Kata Sandi
+                  <Label htmlFor="password" className="text-xs sm:text-sm font-medium text-foreground">
+                    Kata sandi
                   </Label>
                 </div>
                 <div className="relative">
-                  <Lock className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.password ? "text-destructive" : "text-slate-400")} />
+                  <Lock className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.password ? "text-destructive" : "text-muted-foreground")} />
                   <Input
                     id="password"
                     name="password"
@@ -203,7 +204,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                   >
                     {showPassword ? (
@@ -229,11 +230,11 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={formData.rememberMe}
                   onChange={handleChange}
-                  className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary focus:ring-offset-0 cursor-pointer"
+                  className="h-4 w-4 rounded border-input text-primary focus:ring-primary focus:ring-offset-0 cursor-pointer"
                 />
                 <label
                   htmlFor="rememberMe"
-                  className="text-xs text-slate-600 select-none cursor-pointer"
+                  className="text-xs text-foreground/75 select-none cursor-pointer"
                 >
                   Ingat saya di perangkat ini
                 </label>
@@ -254,12 +255,22 @@ export default function LoginPage() {
                   <span>Masuk</span>
                 )}
               </Button>
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center text-xs text-foreground/70">
                 Lupa kata sandi? Hubungi admin untuk meresetnya.
               </p>
             </form>
           </CardContent>
         </Card>
+
+        <div className="mt-5 text-center">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/75 hover:text-primary"
+          >
+            <ArrowLeft className="size-3.5" />
+            Kembali ke beranda
+          </Link>
+        </div>
       </div>
     </div>
   );

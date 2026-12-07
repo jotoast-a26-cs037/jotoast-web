@@ -48,19 +48,22 @@ export default function HomePage() {
           <span className="font-heading font-extrabold text-2xl tracking-tight">JoReel</span>
         </Link>
         {!sudahMasuk && (
-          <Link to="/login" className="text-sm font-medium text-foreground hover:text-primary">
+          <Link
+            to="/login"
+            className="inline-flex items-center h-9 px-4 rounded-lg border border-foreground/30 text-sm font-semibold text-foreground hover:border-primary hover:text-primary transition-colors"
+          >
             Masuk
           </Link>
         )}
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-6 pt-10 sm:pt-20 pb-16">
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-8 sm:gap-12">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-6 pt-12 sm:pt-20 pb-16">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-5 sm:gap-12">
           <div className="flex-1">
             <h1 className="jo-fade-up font-heading font-extrabold tracking-tight text-4xl sm:text-6xl leading-[1.05] max-w-3xl">
               Video mentah dari dapurmu, jadi Reels siap posting.
             </h1>
-            <p className="jo-fade-up jo-delay-1 mt-5 text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+            <p className="jo-fade-up jo-delay-1 mt-5 text-base sm:text-lg text-foreground/75 max-w-xl leading-relaxed">
               Unggah beberapa klip, ceritakan menunya, dan JoReel menyusun video vertikal lengkap dengan naskah dan caption.
             </p>
           </div>
@@ -81,7 +84,7 @@ export default function HomePage() {
                 key={tinju}
                 src={logoBesar}
                 alt="Maskot Jo Toast: roti bersarung tinju"
-                className={"w-44 sm:w-64 lg:w-72 h-auto " + (tinju ? "jo-jab" : "jo-bob")}
+                className={"w-32 sm:w-64 lg:w-72 h-auto " + (tinju ? "jo-jab" : "jo-bob")}
               />
             </button>
           </div>
@@ -110,7 +113,7 @@ export default function HomePage() {
             <li key={l.judul}>
               <span className="font-heading text-3xl font-extrabold text-primary">{i + 1}</span>
               <h2 className="mt-2 text-lg font-bold">{l.judul}</h2>
-              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{l.isi}</p>
+              <p className="mt-1.5 text-sm sm:text-base text-foreground/75 leading-relaxed">{l.isi}</p>
             </li>
           ))}
         </ol>

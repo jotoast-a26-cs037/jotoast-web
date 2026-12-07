@@ -54,7 +54,7 @@ export default function PanduanSlides({ akhirTo = "/create", akhirLabel = "Mulai
 
   return (
     <div
-      className="w-full max-w-md mx-auto"
+      className="w-full max-w-md mx-auto rounded-2xl border border-border bg-card shadow-lg overflow-hidden outline-none"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") ke(i + 1);
@@ -70,29 +70,30 @@ export default function PanduanSlides({ akhirTo = "/create", akhirLabel = "Mulai
       aria-roledescription="carousel"
       aria-label="Panduan penggunaan JoReel"
     >
+      {/* Isi slide: hanya bagian ini yang beranimasi, kartu dan tombol tetap diam */}
       <div
         key={i}
         className={cn(
-          "rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm min-h-[320px] flex flex-col",
+          "p-6 sm:p-8 min-h-[300px] flex flex-col",
           arah === "next" ? "jo-slide-next" : "jo-slide-prev"
         )}
       >
-        <div className="flex items-center justify-between">
-          <span className="font-heading text-5xl font-extrabold text-primary leading-none">{i + 1}</span>
-          <span className="text-xs text-muted-foreground">{i + 1} dari {SLIDE.length}</span>
+        <div className="flex items-center gap-3">
+          <div className="size-14 shrink-0 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+            <Ikon className="size-7" />
+          </div>
+          <span className="text-xs font-medium text-muted-foreground">Langkah {i + 1} dari {SLIDE.length}</span>
         </div>
-        <div className="mt-5 size-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-          <Ikon className="size-7" />
-        </div>
-        <h3 className="mt-4 text-xl font-bold">{s.judul}</h3>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{s.isi}</p>
+        <h3 className="mt-5 font-heading text-2xl font-extrabold leading-tight text-foreground">{s.judul}</h3>
+        <p className="mt-2 text-sm text-foreground/75 leading-relaxed">{s.isi}</p>
         <p className="mt-auto pt-4 text-xs rounded-lg bg-muted px-3 py-2 leading-relaxed">
           <span className="font-semibold">Tips: </span>{s.tips}
         </p>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => ke(i - 1)} disabled={i === 0} className="gap-1 cursor-pointer">
+      {/* Navigasi di dalam kartu */}
+      <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-3">
+        <Button type="button" variant="ghost" size="sm" onClick={() => ke(i - 1)} disabled={i === 0} className="gap-1 cursor-pointer text-foreground disabled:opacity-40">
           <ChevronLeft className="size-4" /> Kembali
         </Button>
         <div className="flex gap-1.5" role="tablist" aria-label="Pilih langkah">
