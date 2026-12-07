@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import MascotLoader from "@/components/MascotLoader";
+import { PanduanButton } from "@/components/PanduanSlides";
 import { getContent, retryContent } from "@/lib/contentApi";
 
 const POLL_MS = 3000;
@@ -86,7 +88,7 @@ export default function ProcessStatusPage() {
   if (!contentId) {
     return (
       <div className="max-w-md mx-auto text-center flex flex-col gap-3 py-10">
-        <p className="text-sm text-slate-600">Belum ada konten yang sedang diproses.</p>
+        <p className="text-sm text-muted-foreground">Belum ada konten yang sedang diproses.</p>
         <Button onClick={() => navigate(-1)} className="cursor-pointer">Kembali</Button>
       </div>
     );
@@ -98,20 +100,20 @@ export default function ProcessStatusPage() {
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-6">
       <div className="text-center flex flex-col items-center gap-1.5">
-        <Badge variant="outline" className="text-xs bg-amber-50 text-amber-800 border-amber-200">
+        <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/20">
           FR-04 Status Pemrosesan AI
         </Badge>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
           {isFailed ? "Pemrosesan Terkendala" : "AI Sedang Memproses Konten Anda"}
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+        <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
           {isFailed
             ? "Terjadi kendala saat memproses. Anda dapat mengulang proses."
             : "Halaman ini memperbarui status secara otomatis. Anda tidak perlu memuat ulang halaman."}
         </p>
       </div>
 
-      <Card className="border-slate-200/80 shadow-md">
+      <Card className="border-border shadow-md">
         <CardContent className="pt-6 flex flex-col gap-6">
           {isFailed ? (
             <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-800 flex flex-col gap-2.5 animate-in fade-in">
@@ -134,9 +136,10 @@ export default function ProcessStatusPage() {
             </div>
           ) : (
             <>
+              <MascotLoader />
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-700 flex items-center gap-2">
+                  <span className="text-foreground flex items-center gap-2">
                     <RefreshCw className="size-3.5 text-primary animate-spin" />
                     Status: {STEPS[currentStepIndex].label}
                   </span>
@@ -154,9 +157,9 @@ export default function ProcessStatusPage() {
                       key={step.title}
                       className={`flex items-start gap-3.5 p-3 sm:p-3.5 rounded-xl border transition-all ${
                         isCurrent
-                          ? "bg-amber-50/50 border-amber-300 shadow-2xs"
+                          ? "bg-primary/5 border-primary/40 shadow-2xs"
                           : isDone
-                          ? "bg-slate-50/50 border-slate-200 opacity-90"
+                          ? "bg-muted/50 border-border opacity-90"
                           : "border-transparent opacity-40"
                       }`}
                     >
@@ -166,25 +169,28 @@ export default function ProcessStatusPage() {
                             ? "bg-emerald-600 text-white"
                             : isCurrent
                             ? "bg-primary text-primary-foreground animate-pulse"
-                            : "bg-slate-200 text-slate-500"
+                            : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {isDone ? <CheckCircle2 className="size-4" /> : idx + 1}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-xs sm:text-sm font-bold text-slate-800">{step.label}</p>
+                          <p className="text-xs sm:text-sm font-bold text-foreground">{step.label}</p>
                           {isCurrent && (
                             <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border-transparent">
                               Aktif
                             </Badge>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{step.desc}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{step.desc}</p>
                       </div>
                     </div>
                   );
                 })}
+              </div>
+              <div className="text-center">
+                <PanduanButton akhirLabel="Mengerti" className="text-xs text-primary" />
               </div>
             </>
           )}

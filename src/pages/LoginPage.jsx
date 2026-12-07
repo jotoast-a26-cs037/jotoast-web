@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
-  Mail,
+  User,
   Lock,
   Eye,
   EyeOff,
   Loader2,
-  UtensilsCrossed,
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import {
 import { axiosInstance } from "@/lib/axios";
 import { loginSchema } from "@/validations/loginSchema";
 import { cn } from "@/lib/utils";
+import logoBesar from "@/assets/jotoast-logo.png";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -91,10 +91,11 @@ export default function LoginPage() {
         navigate("/create");
       }, 600);
     } catch (err) {
-      const message =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        "Gagal masuk. Periksa kembali username dan kata sandi Anda.";
+      const message = !err.response
+        ? "Tidak bisa terhubung ke server. Coba lagi sebentar."
+        : err.response?.data?.error?.message ||
+          err.response?.data?.message ||
+          "Username atau kata sandi salah.";
       setErrorMessage(message);
     } finally {
       setIsLoading(false);
@@ -102,38 +103,26 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-amber-50/70 via-slate-50 to-orange-50/40">
-      {/* Background Decorative Blobs */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-amber-200/40 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-orange-200/30 blur-3xl" />
-      </div>
-
+    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-6 bg-background">
       <div className="relative w-full max-w-md">
         {/* App Branding */}
         <div className="mb-6 flex flex-col items-center text-center">
-          <Link
-            to="/"
-            className="group mb-2 flex items-center justify-center size-14 rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-transform duration-200 group-hover:scale-105"
-          >
-            <UtensilsCrossed className="size-7 transition-transform group-hover:rotate-12" />
+          <Link to="/" className="flex flex-col items-center gap-2">
+            <img src={logoBesar} alt="" className="h-24 w-auto" />
+            <span className="font-heading text-4xl font-extrabold tracking-tight text-foreground">
+              JoReel
+            </span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            JoToast
-          </h1>
-          <p className="text-xs font-semibold text-primary tracking-wider uppercase">
-            Taste the Joy of Every Bite
-          </p>
         </div>
 
         {/* Card Form */}
-        <Card className="border-slate-200/80 shadow-xl shadow-amber-900/5">
+        <Card className="border-slate-200/80 shadow-xl shadow-black/5">
           <CardHeader className="text-center pb-2">
             <CardTitle className="text-xl sm:text-2xl font-bold text-slate-800">
-              Selamat Datang Kembali
+              Masuk ke JoReel
             </CardTitle>
             <CardDescription className="text-sm text-slate-500">
-              Masuk untuk melanjutkan ke akun JoToast Anda
+              Gunakan akun pemilik yang diberikan admin.
             </CardDescription>
           </CardHeader>
 
@@ -164,7 +153,7 @@ export default function LoginPage() {
                   Username
                 </Label>
                 <div className="relative">
-                  <Mail className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.identifier ? "text-destructive" : "text-slate-400")} />
+                  <User className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.identifier ? "text-destructive" : "text-slate-400")} />
                   <Input
                     id="identifier"
                     name="identifier"
@@ -194,16 +183,6 @@ export default function LoginPage() {
                   <Label htmlFor="password" className="text-xs sm:text-sm font-medium text-slate-700">
                     Kata Sandi
                   </Label>
-                  <a
-                    href="#forgot"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert("Silakan hubungi administrator atau gunakan menu reset kata sandi.");
-                    }}
-                    className="text-xs font-medium text-primary hover:underline"
-                  >
-                    Lupa kata sandi?
-                  </a>
                 </div>
                 <div className="relative">
                   <Lock className={cn("absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors", errors.password ? "text-destructive" : "text-slate-400")} />
@@ -275,6 +254,9 @@ export default function LoginPage() {
                   <span>Masuk</span>
                 )}
               </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                Lupa kata sandi? Hubungi admin untuk meresetnya.
+              </p>
             </form>
           </CardContent>
         </Card>

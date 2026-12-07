@@ -143,13 +143,6 @@ export default function ContentHistoryDetailPage() {
             >
               <ArrowLeft className="size-3" /> Kembali ke Riwayat
             </Link>
-            <span className="text-slate-300">•</span>
-            <Badge
-              variant="outline"
-              className="text-[10px] bg-amber-50 text-amber-800 border-amber-200"
-            >
-              FR-07 Detail Riwayat
-            </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             {input.productName}

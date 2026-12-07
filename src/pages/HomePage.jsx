@@ -1,57 +1,120 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { UtensilsCrossed, Sparkles, LogIn, History, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getToken } from "@/lib/auth";
+import logoHeader from "@/assets/jotoast-logo-header.png";
+import logoBesar from "@/assets/jotoast-logo.png";
+import { PanduanButton } from "@/components/PanduanSlides";
+
+const CELOTEH = [
+  "Hiyaa! Ayo upload klipmu!",
+  "Konten kenyal, bukan keras!",
+  "Roti kuat, promosi kuat!",
+  "Jangan lupa makan dulu ya!",
+  "Satu, dua... posting!",
+];
+
+const LANGKAH = [
+  {
+    judul: "Unggah video mentah",
+    isi: "Pilih beberapa klip dari dapur: proses masak, penyajian, dan makanan jadi.",
+  },
+  {
+    judul: "Ceritakan produknya",
+    isi: "Tulis nama menu dan tujuan promosi. Ketik beberapa huruf, nama menu muncul sendiri.",
+  },
+  {
+    judul: "Terima video siap posting",
+    isi: "JoReel memilih potongan terbaik, menyusun naskah dan suara, lalu menulis caption.",
+  },
+];
 
 export default function HomePage() {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50/70 via-slate-50 to-orange-50/40 flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
-      {/* Background Glow */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-amber-200/40 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-orange-200/30 blur-3xl" />
-      </div>
+  const sudahMasuk = !!getToken();
+  const [tinju, setTinju] = useState(0);
+  const [ucap, setUcap] = useState("");
 
-      <div className="relative z-10 max-w-xl mx-auto flex flex-col items-center">
-        {/* App Logo */}
-        <div className="flex items-center justify-center size-20 rounded-3xl bg-primary text-primary-foreground shadow-xl shadow-primary/30 mb-6 transition-transform hover:scale-105">
-          <UtensilsCrossed className="size-10" />
+  const onTinju = () => {
+    setTinju((n) => n + 1);
+    setUcap(CELOTEH[Math.floor(Math.random() * CELOTEH.length)]);
+  };
+
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <header className="w-full max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2.5">
+          <img src={logoHeader} alt="" className="h-9 w-auto" />
+          <span className="font-heading font-extrabold text-2xl tracking-tight">JoReel</span>
+        </Link>
+        {!sudahMasuk && (
+          <Link to="/login" className="text-sm font-medium text-foreground hover:text-primary">
+            Masuk
+          </Link>
+        )}
+      </header>
+
+      <main className="flex-1 w-full max-w-5xl mx-auto px-6 pt-10 sm:pt-20 pb-16">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-8 sm:gap-12">
+          <div className="flex-1">
+            <h1 className="jo-fade-up font-heading font-extrabold tracking-tight text-4xl sm:text-6xl leading-[1.05] max-w-3xl">
+              Video mentah dari dapurmu, jadi Reels siap posting.
+            </h1>
+            <p className="jo-fade-up jo-delay-1 mt-5 text-base sm:text-lg text-muted-foreground max-w-xl leading-relaxed">
+              Unggah beberapa klip, ceritakan menunya, dan JoReel menyusun video vertikal lengkap dengan naskah dan caption.
+            </p>
+          </div>
+          <div className="jo-fade-up jo-delay-1 relative self-start sm:self-center">
+            {ucap && (
+              <div key={tinju} className="jo-pop absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl bg-foreground text-background text-xs font-semibold px-3 py-1.5">
+                {ucap}
+                <span className="absolute left-1/2 -bottom-1 size-2 -translate-x-1/2 rotate-45 bg-foreground" />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onTinju}
+              aria-label="Colek maskot Jo Toast"
+              className="block cursor-pointer focus-visible:outline-2 focus-visible:outline-primary rounded-2xl"
+            >
+              <img
+                key={tinju}
+                src={logoBesar}
+                alt="Maskot Jo Toast: roti bersarung tinju"
+                className={"w-44 sm:w-64 lg:w-72 h-auto " + (tinju ? "jo-jab" : "jo-bob")}
+              />
+            </button>
+          </div>
         </div>
 
-        {/* Title */}
-        <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-3">
-          JoToast <span className="text-primary">AI Studio</span>
-        </h1>
-
-        {/* Subtitle */}
-        <p className="text-slate-600 text-sm sm:text-base max-w-lg mb-8 leading-relaxed font-sans">
-          Bantuan pembuatan konten promosi video vertikal 9:16 untuk Instagram Reels & TikTok berbasis video mentah dan AI.
-        </p>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <Link to="/create" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto gap-2 h-12 px-7 text-sm font-semibold shadow-lg shadow-primary/25 cursor-pointer">
-              <Sparkles className="size-4" />
-              <span>Mulai Buat Konten AI</span>
+        <div className="jo-fade-up jo-delay-2 mt-8 flex flex-wrap items-center gap-4">
+          <Link to={sudahMasuk ? "/create" : "/login"}>
+            <Button className="h-12 px-7 text-sm font-semibold gap-2 cursor-pointer">
+              <span>{sudahMasuk ? "Buat video baru" : "Masuk untuk mulai"}</span>
               <ArrowRight className="size-4" />
             </Button>
           </Link>
-
-          <Link to="/history" className="w-full sm:w-auto">
-            <Button variant="outline" className="w-full sm:w-auto gap-2 h-12 px-6 text-sm font-semibold bg-white/80 cursor-pointer">
-              <History className="size-4 text-slate-600" />
-              <span>Riwayat Konten</span>
-            </Button>
-          </Link>
-
-          <Link to="/login" className="w-full sm:w-auto">
-            <Button variant="ghost" className="w-full sm:w-auto gap-1.5 h-12 px-4 text-xs text-slate-500 hover:text-slate-900 cursor-pointer">
-              <LogIn className="size-4" />
-              <span>Login</span>
-            </Button>
-          </Link>
+          <PanduanButton akhirTo={sudahMasuk ? "/create" : "/login"} akhirLabel={sudahMasuk ? "Mulai buat video" : "Masuk untuk mulai"} />
+          {sudahMasuk && (
+            <Link
+              to="/history"
+              className="text-sm font-medium underline underline-offset-4 hover:text-primary"
+            >
+              Lihat riwayat
+            </Link>
+          )}
         </div>
-      </div>
+
+        <ol className="jo-fade-up jo-delay-3 mt-16 sm:mt-24 grid gap-10 sm:grid-cols-3 border-t border-border pt-10">
+          {LANGKAH.map((l, i) => (
+            <li key={l.judul}>
+              <span className="font-heading text-3xl font-extrabold text-primary">{i + 1}</span>
+              <h2 className="mt-2 text-lg font-bold">{l.judul}</h2>
+              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{l.isi}</p>
+            </li>
+          ))}
+        </ol>
+      </main>
     </div>
   );
 }

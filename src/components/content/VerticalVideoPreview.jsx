@@ -5,13 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export function VerticalVideoPreview({
-  headerTitle = "Preview Video Vertikal",
-  badgeLabel = "9:16 (720x1280)",
+  headerTitle = "Pratinjau video",
+  badgeLabel = "",
   productName,
   audioTitle = "",
   duration = "00:00",
   resolution = "HD 720p",
-  formatLabel = "Format: MP4 (H.264)",
+  formatLabel = "",
   downloadButtonText = "Simpan File",
   backgroundClass,
   videoUrl,
@@ -30,9 +30,11 @@ export function VerticalVideoPreview({
           <Film className="size-4 text-primary" />
           <span className="font-semibold text-slate-200">{headerTitle}</span>
         </div>
-        <Badge variant="outline" className="text-[10px] text-slate-300 border-slate-700">
-          {badgeLabel}
-        </Badge>
+        {badgeLabel && (
+          <Badge variant="outline" className="text-[10px] text-slate-300 border-slate-700">
+            {badgeLabel}
+          </Badge>
+        )}
       </div>
 
       {videoUrl ? (
@@ -67,6 +69,7 @@ export function VerticalVideoPreview({
         </div>
       )}
 
+      {(onDownload || formatLabel) && (
       <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs">
         <span className="text-slate-400 text-[11px]">{formatLabel}</span>
         <Button
@@ -79,6 +82,7 @@ export function VerticalVideoPreview({
           <span>{downloadButtonText}</span>
         </Button>
       </div>
+      )}
     </Card>
   );
 }

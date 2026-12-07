@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   Search,
@@ -8,7 +8,6 @@ import {
   Plus,
   Calendar,
   Inbox,
-  Filter,
   Trash2,
   AlertCircle,
 } from "lucide-react";
@@ -52,6 +51,62 @@ const durationOf = (item) => {
     0
   );
 };
+
+// Thumbnail: frame awal video. Video baru dimuat saat kartu mendekati layar,
+// supaya puluhan kartu tidak memuat video sekaligus.
+function Thumbnail({ item, siap }) {
+  const ref = useRef(null);
+  const [dekat, setDekat] = useState(false);
+  const [gagal, setGagal] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || dekat) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setDekat(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setDekat(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [dekat]);
+
+  const tampilVideo = siap && dekat && !gagal;
+
+  return (
+    <div ref={ref} className="absolute inset-0 bg-muted flex items-center justify-center">
+      {tampilVideo ? (
+        <video
+          src={`${item.videoUrl}#t=0.1`}
+          preload="metadata"
+          muted
+          playsInline
+          tabIndex={-1}
+          aria-hidden="true"
+          onError={() => setGagal(true)}
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : (
+        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+          <Film className="size-8" />
+          {!siap && (
+            <span className="text-[11px]">
+              {item.status === "gagal" ? "Video gagal dibuat" : "Video belum tersedia"}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ContentHistoryPage() {
   const [items, setItems] = useState([]);
@@ -110,16 +165,11 @@ export default function ContentHistoryPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
-              FR-07 Riwayat Pembuatan
-            </Badge>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Riwayat Konten Promosi
+            Riwayat Video
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Daftar seluruh video promosi yang pernah dibuat. Anda dapat melihat detail, mengunduh, atau menghapus riwayat.
+            Semua video promosi yang pernah kamu buat. Buka detail, unduh, atau hapus.
           </p>
         </div>
 
@@ -150,8 +200,7 @@ export default function ContentHistoryPage() {
           />
         </div>
         <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400 border-l border-slate-200 pl-3">
-          <Filter className="size-3.5" />
-          <span>Total: {filtered.length} Konten</span>
+          <span>{filtered.length} video</span>
         </div>
       </div>
 
@@ -185,7 +234,7 @@ export default function ContentHistoryPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {filtered.map((item) => {
             const badge = STATUS_BADGE[item.status] ?? STATUS_BADGE.menunggu;
             return (
@@ -193,10 +242,19 @@ export default function ContentHistoryPage() {
                 key={item.id}
                 className="group border-slate-200/80 hover:border-primary/50 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col"
               >
-                <div className="relative aspect-[16/9] w-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white p-4">
-                  <div className="size-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Film className="size-5" />
-                  </div>
+                <Link
+                  to={`/history/${item.id}`}
+                  className="relative block aspect-[3/4] w-full overflow-hidden"
+                  aria-label={`Buka detail ${item.input?.productName}`}
+                >
+                  <Thumbnail
+                    item={item}
+                    siap={
+                      item.status === "berhasil" &&
+                      !!item.videoUrl &&
+                      !item.videoUrl.includes("example.invalid")
+                    }
+                  />
                   <div className="absolute top-2.5 right-2.5">
                     <Badge variant="secondary" className="text-[10px] bg-black/60 text-white border-0 font-medium">
                       {formatDuration(durationOf(item))}
@@ -207,13 +265,13 @@ export default function ContentHistoryPage() {
                       {item.input?.platform}
                     </Badge>
                   </div>
-                </div>
+                </Link>
 
                 <CardContent className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-700">
                       <span className="flex items-center gap-1">
-                        <Calendar className="size-3" />
+                        <Calendar className="size-3 text-slate-400" />
                         {formatDate(item.createdAt)}
                       </span>
                       <Badge variant="outline" className={`text-[9px] py-0 ${badge.cls}`}>

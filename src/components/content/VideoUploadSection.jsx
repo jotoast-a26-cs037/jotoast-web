@@ -1,10 +1,12 @@
+import { useState } from "react";
 import {
   UploadCloud,
-  FileVideo,
-  Film,
   Trash2,
   AlertCircle,
   CheckCircle2,
+  Play,
+  Check,
+  FileVideo,
 } from "lucide-react";
 import {
   Card,
@@ -14,130 +16,232 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+const TIPS = [
+  "Close-up makanan jadi, keju melar, dan suapan paling bagus hasilnya.",
+  "Rekam stabil dan terang. Hindari jepitan atau tangan yang menutupi layar.",
+  "Beberapa klip dari sudut berbeda lebih baik daripada satu klip panjang.",
+];
+
+const formatDur = (s) => {
+  const t = Math.round(s || 0);
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
 
 export function VideoUploadSection({
   videos = [],
   videoError,
   onFileSelect,
-  onAddSampleVideo,
+  onFilesDropped,
   onRemoveVideo,
+  uploadState = null, // { current, total, percent } saat mengunggah
+  locked = false,
 }) {
+  const [dragging, setDragging] = useState(false);
+  const [bukaId, setBukaId] = useState(null);
+
+  const totalDetik = videos.reduce((sum, v) => sum + (v.durationSeconds || 0), 0);
+  const siap = videos.length > 0 && !videoError;
+
   return (
-    <Card className="border-slate-200/80 shadow-xs flex flex-col h-full">
-      <CardHeader className="pb-3 border-b border-slate-100">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-lg font-bold text-slate-800">
-              2. Unggah Video Mentah
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500">
-              Video proses masak, plating, dan hasil produk Jotoast.
-            </CardDescription>
-          </div>
-          <Badge variant="outline" className="text-xs bg-amber-50/60 border-amber-200 text-amber-800">
-            FR-03
-          </Badge>
-        </div>
+    <Card className="border-border shadow-xs flex flex-col h-full">
+      <CardHeader className="pb-3 border-b border-border">
+        <CardTitle className="text-lg font-bold">Unggah video</CardTitle>
+        <CardDescription className="text-xs">
+          Video proses masak, penyajian, dan makanan jadi. Maksimal 5 klip.
+        </CardDescription>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4 pt-4 flex-1">
-        {/* Drag & Drop Area */}
+        {/* Area unggah */}
         <label
           htmlFor="videoUploadInput"
-          className="group relative flex flex-col items-center justify-center p-5 sm:p-6 border-2 border-dashed border-slate-200 hover:border-primary/60 rounded-xl bg-slate-50/60 hover:bg-amber-50/30 transition-all cursor-pointer text-center min-h-[140px]"
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!locked) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            if (locked) return;
+            onFilesDropped?.(Array.from(e.dataTransfer.files || []));
+          }}
+          className={cn(
+            "group relative flex flex-col items-center justify-center p-5 sm:p-6 border-2 border-dashed rounded-xl transition-all text-center min-h-[130px]",
+            locked ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:border-primary/60 hover:bg-primary/5",
+            dragging ? "border-primary bg-primary/5" : "border-border bg-muted/40"
+          )}
         >
           <input
             id="videoUploadInput"
             type="file"
             multiple
+            disabled={locked}
             accept="video/mp4,video/quicktime,video/webm"
             onChange={onFileSelect}
             className="sr-only"
           />
-          <div className="size-12 rounded-full bg-white shadow-xs border border-slate-200 flex items-center justify-center text-primary group-hover:scale-110 transition-transform mb-2">
-            <UploadCloud className="size-6" />
-          </div>
-          <p className="text-xs font-semibold text-slate-800">
-            Klik untuk pilih video atau geser file ke sini
-          </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Format MP4, MOV • Rekomendasi vertikal 9:16
+          <UploadCloud className="size-7 text-primary mb-2" />
+          <p className="text-xs font-semibold">Klik untuk pilih video, atau geser file ke sini</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            MP4 atau MOV. Lebih bagus kalau direkam vertikal.
           </p>
         </label>
 
-        {/* Error Message for Video */}
         {videoError && (
-          <div className="flex items-center gap-2 p-3 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700 animate-in fade-in">
-            <AlertCircle className="size-4 shrink-0 text-red-500" />
-            <span>{videoError}</span>
+          <div
+            role="alert"
+            className="flex items-start gap-2 p-3 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700 animate-in fade-in"
+          >
+            <AlertCircle className="size-4 shrink-0 text-red-500 mt-0.5" />
+            <span className="whitespace-pre-line">{videoError}</span>
           </div>
         )}
 
-        {/* Uploaded Video List */}
+        {/* Tips footage */}
+        {videos.length === 0 && (
+          <div className="rounded-lg bg-muted/60 p-3">
+            <p className="text-xs font-semibold mb-1.5">Supaya hasilnya bagus</p>
+            <ul className="flex flex-col gap-1 text-[11px] text-muted-foreground list-disc pl-4">
+              {TIPS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Daftar klip */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-700">
-              Daftar Klip Video ({videos.length})
-            </span>
-            <span className="text-[11px] text-slate-400">Maks. 5 video</span>
+            <span className="font-semibold">Klip kamu ({videos.length}/5)</span>
           </div>
 
           {videos.length === 0 ? (
-            <div className="text-center py-8 px-4 border border-dashed border-slate-200 rounded-lg text-slate-400">
-              <FileVideo className="size-8 mx-auto mb-1 text-slate-300" />
-              <p className="text-xs">Belum ada video yang dipilih</p>
-              <p className="text-[10px] mt-0.5">Unggah minimal 1 klip video mentah</p>
+            <div className="text-center py-6 px-4 border border-dashed border-border rounded-lg text-muted-foreground">
+              <FileVideo className="size-7 mx-auto mb-1 opacity-60" />
+              <p className="text-xs">Belum ada video. Unggah minimal 1 klip.</p>
             </div>
           ) : (
-            <div className="max-h-56 sm:max-h-60 overflow-y-auto flex flex-col gap-2 pr-1">
-              {videos.map((vid) => (
-                <div
-                  key={vid.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-white hover:border-slate-300 shadow-2xs text-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
-                    <div className="size-8 rounded-md bg-amber-100/80 text-amber-800 flex items-center justify-center shrink-0">
-                      <Film className="size-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-slate-800 truncate" title={vid.name}>
-                        {vid.name}
-                      </p>
-                      <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                        <span>{vid.size}</span>
-                        <span>•</span>
-                        <span>{vid.duration}</span>
-                        <span>•</span>
-                        <Badge variant="secondary" className="text-[9px] h-3.5 px-1 py-0 font-normal">
-                          {vid.resolution}
-                        </Badge>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemoveVideo(vid.id)}
-                    className="size-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    title={`Hapus video ${vid.name}`}
-                    aria-label={`Hapus video ${vid.name}`}
+            <div className="flex flex-col gap-2">
+              {videos.map((vid, idx) => {
+                const buka = bukaId === vid.id;
+                const status = !uploadState
+                  ? null
+                  : idx < uploadState.current - 1
+                    ? "selesai"
+                    : idx === uploadState.current - 1
+                      ? "jalan"
+                      : "tunggu";
+                return (
+                  <div
+                    key={vid.id}
+                    className="rounded-lg border border-border bg-card text-xs overflow-hidden"
                   >
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-center gap-3 p-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setBukaId(buka ? null : vid.id)}
+                        disabled={!vid.previewUrl}
+                        className="relative w-11 aspect-[9/16] rounded-md bg-muted overflow-hidden shrink-0 cursor-pointer disabled:cursor-default"
+                        aria-label={buka ? `Tutup pratinjau ${vid.name}` : `Putar pratinjau ${vid.name}`}
+                      >
+                        {vid.previewUrl ? (
+                          <>
+                            <video
+                              src={`${vid.previewUrl}#t=0.1`}
+                              preload="metadata"
+                              muted
+                              playsInline
+                              tabIndex={-1}
+                              aria-hidden="true"
+                              className="absolute inset-0 size-full object-cover"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
+                              <Play className="size-4 fill-white" />
+                            </span>
+                          </>
+                        ) : (
+                          <FileVideo className="absolute inset-0 m-auto size-4 text-muted-foreground" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold truncate" title={vid.name}>
+                          {vid.name}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {vid.size} · {vid.duration} · {vid.resolution}
+                        </p>
+                        {vid.warning && (
+                          <p className="text-[11px] text-amber-700 mt-0.5">{vid.warning}</p>
+                        )}
+                        {status === "jalan" && (
+                          <div className="mt-1.5">
+                            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                              <div
+                                className="h-full bg-primary transition-all"
+                                style={{ width: `${uploadState.percent}%` }}
+                              />
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              Mengunggah {uploadState.percent}%
+                            </p>
+                          </div>
+                        )}
+                        {status === "selesai" && (
+                          <p className="text-[11px] text-emerald-700 mt-0.5 flex items-center gap-1">
+                            <Check className="size-3" /> Terunggah
+                          </p>
+                        )}
+                        {status === "tunggu" && (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">Menunggu giliran</p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onRemoveVideo(vid.id)}
+                        disabled={locked}
+                        className="size-8 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={`Hapus video ${vid.name}`}
+                        aria-label={`Hapus video ${vid.name}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+
+                    {buka && vid.previewUrl && (
+                      <div className="bg-black flex justify-center">
+                        <video
+                          src={vid.previewUrl}
+                          controls
+                          playsInline
+                          autoPlay
+                          className="w-full max-w-[18rem] sm:max-w-[20rem] max-h-[75vh] object-contain"
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
       </CardContent>
 
-      <CardFooter className="border-t border-slate-100 pt-3 sm:pt-4 flex items-center justify-between text-xs text-slate-500">
-        <span>Total klip: <b>{videos.length} video</b></span>
-        <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
-          <CheckCircle2 className="size-3.5" />
-          Format Valid
+      <CardFooter className="border-t border-border pt-3 sm:pt-4 flex items-center justify-between text-xs text-muted-foreground">
+        <span>
+          {videos.length} klip
+          {videos.length > 0 && <> · total {formatDur(totalDetik)}</>}
         </span>
+        {siap && (
+          <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+            <CheckCircle2 className="size-3.5" />
+            Siap dikirim
+          </span>
+        )}
       </CardFooter>
     </Card>
   );

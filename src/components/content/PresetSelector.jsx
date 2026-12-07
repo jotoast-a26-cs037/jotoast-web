@@ -1,13 +1,11 @@
-import { Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 
 export function PresetSelector({ presets, activePreset, onSelectPreset }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-white border border-slate-200 rounded-xl shadow-xs">
-      <span className="text-xs font-medium text-slate-400 px-2 flex items-center gap-1">
-        <Zap className="size-3 text-amber-500" />
-        Preset:
+      <span className="text-xs font-medium text-muted-foreground px-2">
+        Coba contoh:
       </span>
       {presets.map((preset) => (
         <button
@@ -21,9 +19,7 @@ export function PresetSelector({ presets, activePreset, onSelectPreset }) {
               : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
           )}
         >
-          {preset.productName.split(" ")[0] === "JoToast"
-            ? preset.productName.split(" ").slice(0, 2).join(" ")
-            : preset.productName.split(" ").slice(0, 2).join(" ")}
+          {preset.productName.split(" ").slice(0, 2).join(" ")}
         </button>
       ))}
     </div>

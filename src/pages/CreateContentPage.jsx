@@ -1,12 +1,14 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import { Sparkles, RefreshCw, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PanduanButton } from "@/components/PanduanSlides";
 import { PresetSelector } from "@/components/content/PresetSelector";
 import { ProductInfoForm } from "@/components/content/ProductInfoForm";
 import { VideoUploadSection } from "@/components/content/VideoUploadSection";
 import { contentSchema } from "@/validations/contentSchema";
 import { JOTOAST_PRESETS } from "@/data/mockData";
+import { TUJUAN_PROMOSI, cariMenu } from "@/data/menuJotoast";
 import {
   readVideoMeta,
   uploadVideo,
@@ -18,6 +20,26 @@ const formatDuration = (s) => {
   if (!s) return "--:--";
   const t = Math.round(s);
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+};
+
+// Samakan dengan MAX_UPLOAD_MB di .env API.
+const MAKS_UKURAN_MB = 100;
+const MAKS_KLIP = 5;
+const FORMAT_OK = ["video/mp4", "video/quicktime", "video/webm"];
+
+// API hanya punya "instagram" atau "tiktok", jadi "Instagram & TikTok" tidak dipakai lagi.
+const normPlatform = (p) => {
+  const v = String(p || "").toLowerCase();
+  return v.includes("tiktok") && !v.includes("instagram") ? "TikTok" : "Instagram Reels";
+};
+
+const KOSONG = {
+  productName: "",
+  description: "",
+  promotionGoal: "",
+  contentType: "Rekomendasi Menu Favorit",
+  platform: "Instagram Reels",
+  videoStyle: "Estetik & Cinematic",
 };
 
 export default function CreateContentPage() {
@@ -37,8 +59,8 @@ export default function CreateContentPage() {
             productName: parsed.productName,
             description: parsed.description || "",
             promotionGoal: parsed.promotionGoal || "",
-            contentType: parsed.contentType || "Review Menu & Mukbang",
-            platform: parsed.platform || "Instagram & TikTok",
+            contentType: parsed.contentType || "Rekomendasi Menu Favorit",
+            platform: normPlatform(parsed.platform),
             videoStyle: parsed.videoStyle || "Estetik & Cinematic",
           };
         }
@@ -46,23 +68,16 @@ export default function CreateContentPage() {
     } catch {
       // fallback to default mock if parse fails
     }
-    return {
-      productName: "JoToast Beef Egg Mayo Supreme",
-      description:
-        "Roti panggang tebal dengan olesan mentega gurih, isian potongan beef patty berbumbu lada hitam, telur mata sapi lembut, keju leleh, dan siraman saus creamy mayo rahasia khas JoToast.",
-      promotionGoal:
-        "Meningkatkan antusiasme menu sarapan & paket bundling kopi untuk pengguna Instagram dan TikTok.",
-      contentType: "Review Menu & Mukbang",
-      platform: "Instagram & TikTok",
-      videoStyle: "Estetik & Cinematic",
-    };
+    return { ...KOSONG };
   });
 
   const [errors, setErrors] = useState({});
   const [videos, setVideos] = useState([]);
   const [videoError, setVideoError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activePreset, setActivePreset] = useState("toast-beef-egg");
+  const [uploadState, setUploadState] = useState(null);
+  const urlsRef = useRef(new Set());
+  const [activePreset, setActivePreset] = useState(null);
 
   // Cleanup timer on unmount
   useEffect(() => {
@@ -73,6 +88,32 @@ export default function CreateContentPage() {
     };
   }, []);
 
+  // Lepas semua URL pratinjau saat halaman ditutup
+  useEffect(() => {
+    const urls = urlsRef.current;
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.clear();
+    };
+  }, []);
+
+  // Peringatan kalau halaman ditutup saat unggah berjalan
+  useEffect(() => {
+    if (!isSubmitting) return;
+    const handler = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isSubmitting]);
+
+  const lepasUrl = useCallback((url) => {
+    if (!url) return;
+    URL.revokeObjectURL(url);
+    urlsRef.current.delete(url);
+  }, []);
+
   // Handle Input Changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -80,6 +121,12 @@ export default function CreateContentPage() {
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
+  };
+
+  // Validasi satu kolom saat ditinggalkan
+  const handleBlur = (name) => {
+    const { error } = contentSchema.extract(name).validate(formData[name]);
+    setErrors((prev) => ({ ...prev, [name]: error ? error.details[0].message : "" }));
   };
 
   // Handle Select Changes
@@ -92,28 +139,79 @@ export default function CreateContentPage() {
 
   // Load Preset Menu JoToast
   const applyPreset = (preset) => {
+    // Klik preset yang sedang aktif = kosongkan lagi formulir.
+    if (activePreset === preset.id) {
+      setActivePreset(null);
+      setFormData({ ...KOSONG });
+      setErrors({});
+      return;
+    }
     setActivePreset(preset.id);
     setFormData({
       productName: preset.productName,
       description: preset.description,
       promotionGoal: preset.promotionGoal,
       contentType: preset.contentType,
-      platform: preset.platform,
+      platform: normPlatform(preset.platform),
       videoStyle: preset.videoStyle,
     });
     setErrors({});
   };
 
-  // Handle Mock File Selection
-  const handleFileSelect = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = ""; // supaya file yang sama bisa dipilih lagi
-    if (!files.length) return;
+  // Pilih saran nama produk dari daftar menu
+  const handlePickMenu = (menu) => {
+    setActivePreset(null);
+    setFormData((prev) => ({ ...prev, productName: menu.nama }));
+    setErrors((prev) => ({ ...prev, productName: "" }));
+  };
 
-    setVideoError("");
-    const newVideos = await Promise.all(
-      files.map(async (file, idx) => {
+  // Pilih tujuan promosi lewat chip (mengisi kolom, tetap bisa diedit)
+  const handlePickGoal = (tujuan) => {
+    // Tujuan promosi ikut menentukan jenis konten (masih bisa diubah di Pengaturan lanjutan)
+    setFormData((prev) => ({
+      ...prev,
+      promotionGoal: tujuan.value,
+      contentType: tujuan.jenisKonten || prev.contentType,
+    }));
+    setErrors((prev) => ({ ...prev, promotionGoal: "" }));
+  };
+
+  // Validasi dan tambah file (dari pilih file maupun geser-lepas)
+  const addFiles = async (files) => {
+    if (!files.length || isSubmitting) return;
+    const pesan = [];
+    const diterima = [];
+    let sisa = MAKS_KLIP - videos.length;
+
+    for (const file of files) {
+      const ada =
+        videos.some((v) => v.name === file.name && v.file.size === file.size) ||
+        diterima.some((f) => f.name === file.name && f.size === file.size);
+      if (ada) {
+        pesan.push(`${file.name}: sudah ada di daftar.`);
+      } else if (!FORMAT_OK.includes(file.type)) {
+        pesan.push(`${file.name}: format tidak didukung. Pakai MP4 atau MOV.`);
+      } else if (file.size > MAKS_UKURAN_MB * 1024 * 1024) {
+        pesan.push(`${file.name}: terlalu besar (maksimal ${MAKS_UKURAN_MB} MB).`);
+      } else if (sisa <= 0) {
+        pesan.push(`${file.name}: melebihi batas ${MAKS_KLIP} klip.`);
+      } else {
+        diterima.push(file);
+        sisa -= 1;
+      }
+    }
+
+    const baru = await Promise.all(
+      diterima.map(async (file, idx) => {
         const meta = await readVideoMeta(file);
+        const previewUrl = meta.durationSeconds ? URL.createObjectURL(file) : null;
+        if (previewUrl) urlsRef.current.add(previewUrl);
+        let warning = "";
+        if (!meta.durationSeconds) {
+          warning = "Pratinjau tidak tersedia di browser ini, tapi video tetap bisa dikirim.";
+        } else if (meta.width > meta.height) {
+          warning = "Video ini mendatar, jadi bagian kiri dan kanan bisa terpotong.";
+        }
         return {
           id: `uploaded-${Date.now()}-${idx}`,
           file, // file asli, dipakai saat submit
@@ -122,21 +220,28 @@ export default function CreateContentPage() {
           durationSeconds: meta.durationSeconds,
           duration: formatDuration(meta.durationSeconds),
           resolution: meta.width ? `${meta.width}x${meta.height}` : "-",
-          status: "ready",
-          progress: 100,
+          previewUrl,
+          warning,
         };
       })
     );
-    setVideos((prev) => [...prev, ...newVideos]);
-  };
-  // Remove Video from list
-  const handleRemoveVideo = (id) => {
-    setVideos((prev) => prev.filter((v) => v.id !== id));
+
+    setVideos((prev) => [...prev, ...baru]);
+    setVideoError(pesan.join("\n"));
   };
 
-  // Add sample demo video if list is empty
-  const handleAddSampleVideo = () => {
-    setVideoError("Video contoh tidak tersedia. Unggah video asli dari perangkat.");
+  const handleFileSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = ""; // supaya file yang sama bisa dipilih lagi
+    addFiles(files);
+  };
+
+  const handleRemoveVideo = (id) => {
+    setVideos((prev) => {
+      lepasUrl(prev.find((v) => v.id === id)?.previewUrl);
+      return prev.filter((v) => v.id !== id);
+    });
+    setVideoError("");
   };
 
   // Submit Handler with Joi validation
@@ -159,8 +264,8 @@ export default function CreateContentPage() {
       setVideoError("Minimal unggah 1 video mentah untuk dianalisis oleh AI.");
       return;
     }
-    if (videos.length > 5) {
-      setVideoError("Maksimal 5 video per konten.");
+    if (videos.length > MAKS_KLIP) {
+      setVideoError(`Maksimal ${MAKS_KLIP} video per konten.`);
       return;
     }
 
@@ -168,9 +273,16 @@ export default function CreateContentPage() {
     setIsSubmitting(true);
     try {
       const keys = [];
-      for (const v of videos) {
-        keys.push(await uploadVideo(v.file, v.durationSeconds));
+      for (let i = 0; i < videos.length; i++) {
+        const v = videos[i];
+        setUploadState({ current: i + 1, total: videos.length, percent: 0 });
+        keys.push(
+          await uploadVideo(v.file, v.durationSeconds, (percent) =>
+            setUploadState({ current: i + 1, total: videos.length, percent })
+          )
+        );
       }
+      setUploadState(null);
       const { id } = await createContent(formData, keys);
       sessionStorage.setItem(
         "currentContentJob",
@@ -187,20 +299,16 @@ export default function CreateContentPage() {
         apiErrorMessage(err, "Gagal mengirim konten. Pastikan server API berjalan.")
       );
     } finally {
+      setUploadState(null);
       setIsSubmitting(false);
     }
   };
 
   const handleResetForm = () => {
+    videos.forEach((v) => lepasUrl(v.previewUrl));
     setVideos([]);
-    setFormData({
-      productName: "",
-      description: "",
-      promotionGoal: "",
-      contentType: "Review Menu & Mukbang",
-      platform: "Instagram & TikTok",
-      videoStyle: "Estetik & Cinematic",
-    });
+    setActivePreset(null);
+    setFormData({ ...KOSONG });
     setErrors({});
     setVideoError("");
   };
@@ -210,20 +318,16 @@ export default function CreateContentPage() {
       {/* Page Header & Preset Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="flex items-center justify-center size-6 rounded-md bg-primary/10 text-primary">
-              <Sparkles className="size-3.5" />
-            </span>
-            <span className="text-xs font-semibold text-primary uppercase tracking-wider">
-              AI Content Generator
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Buat Konten Promosi Baru
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+            Buat Video Promosi Baru
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Lengkapi data produk dan unggah video mentah untuk dianalisis dan dirakit oleh AI menjadi video vertikal 9:16.
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            Ceritakan produkmu, unggah video mentah dari dapur, lalu biarkan AI merakitnya jadi Reels atau TikTok siap posting.
           </p>
+          <PanduanButton
+            akhirLabel="Mengerti, mulai"
+            className="mt-2 text-xs text-primary"
+          />
         </div>
 
         {/* Quick Menu Preset Picker */}
@@ -243,6 +347,11 @@ export default function CreateContentPage() {
             errors={errors}
             onInputChange={handleInputChange}
             onSelectChange={handleSelectChange}
+            menuSuggestions={cariMenu(formData.productName)}
+            onPickMenu={handlePickMenu}
+            goalOptions={TUJUAN_PROMOSI}
+            onPickGoal={handlePickGoal}
+            onFieldBlur={handleBlur}
           />
         </div>
 
@@ -252,17 +361,19 @@ export default function CreateContentPage() {
             videos={videos}
             videoError={videoError}
             onFileSelect={handleFileSelect}
-            onAddSampleVideo={handleAddSampleVideo}
+            onFilesDropped={addFiles}
             onRemoveVideo={handleRemoveVideo}
+            uploadState={uploadState}
+            locked={isSubmitting}
           />
         </div>
 
         {/* Full-width Bottom Action Bar */}
-        <div className="lg:col-span-12 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Sparkles className="size-4 text-amber-500 shrink-0" />
+        <div className="lg:col-span-12 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card shadow-xs">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Sparkles className="size-4 text-primary shrink-0" />
             <span className="text-xs">
-              AI akan menganalisis visual video, menulis naskah, dan merender video vertikal 9:16.
+              AI akan menonton videomu, menulis naskah, dan merakit video vertikal siap posting.
             </span>
           </div>
 
@@ -284,11 +395,15 @@ export default function CreateContentPage() {
               {isSubmitting ? (
                 <>
                   <RefreshCw className="size-4 animate-spin" />
-                  <span>Memulai Proses...</span>
+                  <span>
+                    {uploadState
+                      ? `Mengunggah video ${uploadState.current} dari ${uploadState.total} (${uploadState.percent}%)`
+                      : "Menyiapkan..."}
+                  </span>
                 </>
               ) : (
                 <>
-                  <span>Mulai Buat Konten AI</span>
+                  <span>Mulai Buat Video</span>
                   <ArrowRight className="size-4" />
                 </>
               )}

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { getToken, getUser, logout } from "@/lib/auth";
 import {
-  UtensilsCrossed,
-  Sparkles,
+  Film,
   History,
   Menu,
   X,
@@ -13,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import logoHeader from "@/assets/jotoast-logo-header.png";
 
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -30,13 +30,13 @@ export default function AppLayout() {
 
   const navItems = [
     {
-      name: "Buat Konten",
+      name: "Buat Video",
       path: "/create",
-      icon: Sparkles,
+      icon: Film,
       badge: null,
     },
     {
-      name: "Riwayat Konten",
+      name: "Riwayat",
       path: "/history",
       icon: History,
       badge: null,
@@ -44,9 +44,9 @@ export default function AppLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-background/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-4">
             {/* Brand Logo & Title */}
@@ -55,22 +55,10 @@ export default function AppLayout() {
                 to="/create"
                 className="group flex items-center gap-2.5 transition-transform hover:opacity-95"
               >
-                <div className="size-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-md shadow-primary/25 transition-transform group-hover:scale-105">
-                  <UtensilsCrossed className="size-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-lg text-slate-900 tracking-tight leading-none">
-                      JoToast
-                    </span>
-                    <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4 border-amber-300 bg-amber-50 text-amber-700 font-semibold">
-                      AI Studio
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    Content Creator Engine
-                  </p>
-                </div>
+                <img src={logoHeader} alt="" className="h-9 w-auto" />
+                <span className="font-heading font-extrabold text-2xl text-foreground tracking-tight leading-none">
+                  JoReel
+                </span>
               </Link>
             </div>
 
@@ -111,7 +99,7 @@ export default function AppLayout() {
                 </div>
                 <div className="text-left text-xs">
                   <p className="font-semibold text-slate-800 leading-tight">{displayName}</p>
-                  <p className="text-[10px] text-slate-500">Jotoast UMKM</p>
+                  <p className="text-[10px] text-slate-500">Jo Toast</p>
                 </div>
               </div>
 
@@ -146,10 +134,10 @@ export default function AppLayout() {
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <div id="mobile-nav-menu" className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 flex flex-col gap-2 animate-in slide-in-from-top-2">
-            <div className="py-2.5 px-3 rounded-xl bg-amber-50/70 border border-amber-200/60 flex items-center justify-between">
+            <div className="py-2.5 px-3 rounded-xl bg-muted border border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <User className="size-4 text-amber-700 shrink-0" />
-                <span className="text-xs font-semibold text-amber-900 truncate">{displayName}</span>
+                <User className="size-4 text-muted-foreground shrink-0" />
+                <span className="text-xs font-semibold text-foreground truncate">{displayName}</span>
               </div>
               <Badge variant="outline" className="text-[10px] bg-white shrink-0">UMKM Mode</Badge>
             </div>
@@ -207,10 +195,7 @@ export default function AppLayout() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© 2026 Jotoast AI Studio — Asah Capstone Project (A26-CS037)</p>
-          <p className="text-slate-400 text-[11px]">
-            Tim A26-CS037 • UMKM Jotoast
-          </p>
+          <p>© 2026 JoReel untuk Jo Toast — Asah Capstone Project, Tim A26-CS037</p>
         </div>
       </footer>
     </div>

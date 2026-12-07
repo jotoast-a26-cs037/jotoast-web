@@ -1,20 +1,20 @@
 export const JOTOAST_PRESETS = [
   {
     id: "toast-beef-egg",
-    productName: "JoToast Beef Egg Mayo Supreme",
+    productName: "Toast Tawar Beef and Cheese",
     description:
-      "Roti panggang tebal dengan olesan mentega gurih, isian potongan beef patty berbumbu lada hitam, telur mata sapi lembut, keju leleh, dan siraman saus creamy mayo rahasia khas JoToast.",
+      "Roti tawar panggang hangat dengan isian beef dan keju, praktis untuk camilan atau teman nongkrong.",
     promotionGoal:
-      "Meningkatkan antusiasme menu sarapan & paket bundling kopi untuk pengguna Instagram dan TikTok.",
+      "Meningkatkan antusiasme menu toast dan paket bundling kopi untuk pengguna Instagram dan TikTok.",
     contentType: "Review Menu & Mukbang",
     platform: "Instagram & TikTok",
     videoStyle: "Estetik & Cinematic",
   },
   {
     id: "kopi-gula-aren",
-    productName: "Es Kopi Susu Gula Aren Jotoast",
+    productName: "Coffee Caramel",
     description:
-      "Perpaduan espresso kopi lokal pilihan dengan susu segar dingin dan saus gula aren cair asli. Rasa creamy seimbang, aroma smoky nikmat, teman pas makan toast.",
+      "Kopi dingin dengan rasa karamel yang manis, cocok diminum bersama toast.",
     promotionGoal:
       "Mendorong pesanan minuman pendamping makan siang dan nongkrong sore anak muda.",
     contentType: "Behind The Scenes (Cara Penyajian)",
@@ -23,9 +23,9 @@ export const JOTOAST_PRESETS = [
   },
   {
     id: "ricebowl-spicy-chicken",
-    productName: "Rice Bowl Crispy Sambal Bawang",
+    productName: "Rice Bowl Chicken Pop (Lada Hitam)",
     description:
-      "Nasi putih pulen hangat dengan potongan fillet ayam super renyah, dibalut sambal bawang pedas segar dan taburan daun bawang renyah.",
+      "Nasi hangat dengan chicken pop dan saus lada hitam, porsi mengenyangkan untuk makan siang.",
     promotionGoal:
       "Memperkenalkan opsi menu makan siang mengenyangkan dengan harga ramah kantong.",
     contentType: "Promo Menu Makan Siang",
