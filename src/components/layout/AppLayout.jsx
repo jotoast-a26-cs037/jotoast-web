@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { getToken, getUser, logout } from "@/lib/auth";
 import {
+  BarChart3,
+  ExternalLink,
   Film,
   History,
   Menu,
@@ -12,10 +14,25 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import logoHeader from "@/assets/jotoast-logo-header.png";
+
+// Dasbor analitik (Data Science) di Streamlit. Bisa diganti lewat VITE_DASHBOARD_URL.
+const DASHBOARD_URL =
+  import.meta.env.VITE_DASHBOARD_URL || "https://jotoast-dashboard.streamlit.app/";
 
 export default function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -39,6 +56,13 @@ export default function AppLayout() {
       name: "Riwayat",
       path: "/history",
       icon: History,
+      badge: null,
+    },
+    {
+      name: "Analitik",
+      href: DASHBOARD_URL,
+      external: true,
+      icon: BarChart3,
       badge: null,
     },
   ];
@@ -66,6 +90,23 @@ export default function AppLayout() {
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
+                if (item.external) {
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Buka dasbor analitik di tab baru"
+                      className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                    >
+                      <Icon className="size-4" />
+                      <span>{item.name}</span>
+                      <ExternalLink className="size-3 text-slate-400" aria-hidden="true" />
+                      <span className="sr-only">(dibuka di tab baru)</span>
+                    </a>
+                  );
+                }
                 const isActive = location.pathname.startsWith(item.path);
                 return (
                   <NavLink
@@ -106,12 +147,13 @@ export default function AppLayout() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleLogout}
+                onClick={() => setLogoutOpen(true)}
                 title="Keluar / Ganti Akun"
+                aria-label="Keluar dari akun"
                 className="text-slate-500 hover:text-red-600 hover:bg-red-50 gap-1.5 text-xs cursor-pointer"
               >
                 <LogOut className="size-3.5" />
-                <span className="hidden lg:inline">Keluar</span>
+                <span>Keluar</span>
               </Button>
             </div>
 
@@ -139,12 +181,31 @@ export default function AppLayout() {
                 <User className="size-4 text-muted-foreground shrink-0" />
                 <span className="text-xs font-semibold text-foreground truncate">{displayName}</span>
               </div>
-              <Badge variant="outline" className="text-[10px] bg-white shrink-0">UMKM Mode</Badge>
+              <Badge variant="outline" className="text-[10px] bg-white shrink-0">Jo Toast</Badge>
             </div>
 
             <div className="flex flex-col gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
+                if (item.external) {
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium min-h-[44px] transition-colors text-slate-700 hover:bg-slate-100 active:bg-slate-200"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Icon className="size-4.5 shrink-0" />
+                        <span>{item.name}</span>
+                      </div>
+                      <ExternalLink className="size-3.5 text-slate-400" aria-hidden="true" />
+                      <span className="sr-only">(dibuka di tab baru)</span>
+                    </a>
+                  );
+                }
                 const isActive = location.pathname.startsWith(item.path);
                 return (
                   <Link
@@ -176,7 +237,7 @@ export default function AppLayout() {
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
-                handleLogout();
+                setLogoutOpen(true);
               }}
               className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-xl min-h-[44px] cursor-pointer"
             >
@@ -191,6 +252,29 @@ export default function AppLayout() {
       <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8">
         <Outlet />
       </main>
+
+      {/* Konfirmasi keluar */}
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base">Keluar dari JoReel?</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm">
+              Kamu perlu masuk lagi untuk membuat video. Video di Riwayat tetap aman.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2 sm:gap-0">
+            <AlertDialogCancel className="text-sm h-10 cursor-pointer w-full sm:w-auto">
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleLogout}
+              className="text-sm h-10 cursor-pointer w-full sm:w-auto"
+            >
+              Ya, keluar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">

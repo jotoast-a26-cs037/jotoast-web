@@ -10,24 +10,16 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { kelompokMenu } from "@/data/menuJotoast";
-import { labelJenisKonten, labelPlatform, labelGayaVideo } from "@/lib/labels";
+import { TUJUAN_PROMOSI } from "@/data/tujuanPromosi";
 
 const MAKS_DESKRIPSI = 500;
 
 function FieldError({ message }) {
   if (!message) return null;
   return (
-    <p role="alert" className="text-xs text-destructive font-medium flex items-center gap-1 mt-1">
+    <p role="alert" className="text-xs text-destructive font-medium flex items-center gap-1 mt-1 jo-pop">
       <AlertCircle className="size-3.5 shrink-0" />
       <span>{message}</span>
     </p>
@@ -38,17 +30,14 @@ export function ProductInfoForm({
   formData,
   errors = {},
   onInputChange,
-  onSelectChange,
   menuSuggestions = [],
   onPickMenu,
-  goalOptions = [],
   onPickGoal,
   onFieldBlur,
 }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [aktif, setAktif] = useState(-1);
-  const [lanjutan, setLanjutan] = useState(false);
 
   const listRef = useRef(null);
   const teks = formData.productName;
@@ -98,7 +87,7 @@ export function ProductInfoForm({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-5 pt-4">
+      <CardContent className="flex flex-col gap-5 pt-4 jo-fade-up">
         {/* Nama menu + saran */}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="productName" className="text-xs font-semibold">
@@ -219,140 +208,37 @@ export function ProductInfoForm({
           <FieldError message={errors.description} />
         </div>
 
-        {/* Tujuan promosi */}
+        {/* Tujuan promosi: tiga pilihan, masing-masing mengubah ajakan di akhir video */}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="promotionGoal" className="text-xs font-semibold">
+          <Label className="text-xs font-semibold">
             Tujuan promosi <span className="text-destructive">*</span>
           </Label>
-          {goalOptions.length > 0 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Pilihan tujuan promosi">
-              {goalOptions.map((g) => {
-                const dipilih = formData.promotionGoal === g.value;
-                return (
-                  <button
-                    key={g.label}
-                    type="button"
-                    aria-pressed={dipilih}
-                    onClick={() => onPickGoal?.(g)}
-                    className={cn(
-                      "text-xs px-3 py-1.5 min-h-[34px] rounded-full border font-medium transition-colors cursor-pointer",
-                      dipilih
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
-                    )}
-                  >
-                    {g.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <Textarea
-            id="promotionGoal"
-            name="promotionGoal"
-            rows={2}
-            maxLength={200}
-            value={formData.promotionGoal}
-            onChange={onInputChange}
-            onBlur={() => onFieldBlur?.("promotionGoal")}
-            placeholder="Pilih salah satu di atas, atau tulis sendiri. Contoh: Ajak pelanggan mampir sarapan."
-            aria-invalid={!!errors.promotionGoal}
-            className={cn(
-              "text-sm resize-none",
-              errors.promotionGoal && "border-destructive focus-visible:ring-destructive/30"
-            )}
-          />
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tujuan promosi">
+            {TUJUAN_PROMOSI.map((g) => {
+              const dipilih = formData.promotionGoal === g.value;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={dipilih}
+                  onClick={() => onPickGoal?.(g)}
+                  className={cn(
+                    "text-sm px-4 py-2 min-h-[40px] rounded-full border font-medium transition-colors cursor-pointer",
+                    dipilih
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
+                  )}
+                >
+                  {g.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {TUJUAN_PROMOSI.find((g) => g.value === formData.promotionGoal)?.hint}
+          </p>
           <FieldError message={errors.promotionGoal} />
-        </div>
-
-        {/* Pengaturan lanjutan (terlipat) */}
-        <div className="border-t border-border pt-3">
-          <button
-            type="button"
-            onClick={() => setLanjutan((v) => !v)}
-            aria-expanded={lanjutan}
-            className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
-          >
-            <span>
-              <span className="block text-xs font-semibold">Pengaturan lanjutan</span>
-              {!lanjutan && (
-                <span className="block text-[11px] text-muted-foreground">
-                  {labelJenisKonten(formData.contentType)} · {labelPlatform(formData.platform)} · {labelGayaVideo(formData.videoStyle)}
-                </span>
-              )}
-            </span>
-            <ChevronDown
-              className={cn("size-4 text-muted-foreground transition-transform", lanjutan && "rotate-180")}
-            />
-          </button>
-        </div>
-
-        <div className={cn("grid grid-cols-1 sm:grid-cols-3 gap-3 -mt-2", !lanjutan && "hidden")}>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="contentType" className="text-xs font-semibold">
-              Jenis konten
-            </Label>
-            <Select
-              value={formData.contentType}
-              onValueChange={(val) => onSelectChange("contentType", val)}
-            >
-              <SelectTrigger id="contentType" className="w-full h-10 px-3 text-xs cursor-pointer">
-                <SelectValue placeholder="Pilih jenis konten" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="Review Menu & Mukbang">Review Menu & Mukbang</SelectItem>
-                  <SelectItem value="Behind The Scenes (Cara Penyajian)">
-                    Proses di Dapur
-                  </SelectItem>
-                  <SelectItem value="Promo Menu Makan Siang">Promo Makan Siang</SelectItem>
-                  <SelectItem value="Rekomendasi Menu Favorit">Rekomendasi Menu</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="platform" className="text-xs font-semibold">
-              Gaya caption untuk
-            </Label>
-            <Select
-              value={formData.platform}
-              onValueChange={(val) => onSelectChange("platform", val)}
-            >
-              <SelectTrigger id="platform" className="w-full h-10 px-3 text-xs cursor-pointer">
-                <SelectValue placeholder="Pilih platform" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="Instagram Reels">Instagram</SelectItem>
-                  <SelectItem value="TikTok">TikTok</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="videoStyle" className="text-xs font-semibold">
-              Gaya video
-            </Label>
-            <Select
-              value={formData.videoStyle}
-              onValueChange={(val) => onSelectChange("videoStyle", val)}
-            >
-              <SelectTrigger id="videoStyle" className="w-full h-10 px-3 text-xs cursor-pointer">
-                <SelectValue placeholder="Pilih gaya video" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="Estetik & Cinematic">Estetik & Sinematik</SelectItem>
-                  <SelectItem value="Cepat & Energetik">Cepat & Energik</SelectItem>
-                  <SelectItem value="Storytelling & Santai">Bercerita & Santai</SelectItem>
-                  <SelectItem value="Minimalis & Modern">Minimalis & Elegan</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
         </div>
       </CardContent>
     </Card>

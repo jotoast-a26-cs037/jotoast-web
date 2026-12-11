@@ -5,6 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import MascotLoader from "@/components/MascotLoader";
 import { PanduanButton } from "@/components/PanduanSlides";
 import { getContent, retryContent } from "@/lib/contentApi";
@@ -12,9 +22,9 @@ import { getContent, retryContent } from "@/lib/contentApi";
 const POLL_MS = 3000;
 
 const STEPS = [
-  { title: "Waiting", label: "Menunggu Antrean Server", desc: "Video sudah diunggah dan menunggu giliran dianalisis" },
-  { title: "Processing", label: "Analisis AI Gemini", desc: "AI memilih momen terbaik dan menulis naskah serta caption" },
-  { title: "Success", label: "Selesai", desc: "Konsep editing, naskah, dan caption siap ditinjau" },
+  { title: "Waiting", label: "Menunggu giliran", desc: "Videomu sudah terkirim dan sebentar lagi mulai diproses" },
+  { title: "Processing", label: "AI sedang bekerja", desc: "AI memilih bagian video terbaik, lalu menulis naskah dan caption" },
+  { title: "Success", label: "Selesai", desc: "Videomu siap dilihat" },
 ];
 const STEP_INDEX = { menunggu: 0, memproses: 1, berhasil: 2 };
 
@@ -32,6 +42,7 @@ export default function ProcessStatusPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [pollKey, setPollKey] = useState(0);
   const failCount = useRef(0);
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   useEffect(() => {
     if (!contentId) return;
@@ -50,7 +61,7 @@ export default function ProcessStatusPage() {
           return;
         }
         if (item.status === "gagal") {
-          setErrorMsg(item.error?.message || "Analisis video gagal.");
+          setErrorMsg(item.error?.message || "Videomu belum berhasil dibuat.");
           return;
         }
       } catch {
@@ -58,7 +69,7 @@ export default function ProcessStatusPage() {
         failCount.current += 1;
         if (failCount.current >= 5) {
           setStatus("gagal");
-          setErrorMsg("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+          setErrorMsg("Belum bisa terhubung ke server. Periksa internetmu, lalu coba lagi.");
           return;
         }
       }
@@ -88,8 +99,8 @@ export default function ProcessStatusPage() {
   if (!contentId) {
     return (
       <div className="max-w-md mx-auto text-center flex flex-col gap-3 py-10">
-        <p className="text-sm text-muted-foreground">Belum ada konten yang sedang diproses.</p>
-        <Button onClick={() => navigate(-1)} className="cursor-pointer">Kembali</Button>
+        <p className="text-sm text-muted-foreground">Belum ada video yang sedang dibuat.</p>
+        <Button onClick={() => navigate("/create")} className="cursor-pointer">Buat video baru</Button>
       </div>
     );
   }
@@ -99,27 +110,24 @@ export default function ProcessStatusPage() {
 
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-6">
-      <div className="text-center flex flex-col items-center gap-1.5">
-        <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/20">
-          FR-04 Status Pemrosesan AI
-        </Badge>
+      <div className="text-center flex flex-col items-center gap-1.5 jo-fade-up">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-          {isFailed ? "Pemrosesan Terkendala" : "AI Sedang Memproses Konten Anda"}
+          {isFailed ? "Ups, ada kendala" : "Videomu sedang dibuat"}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
           {isFailed
-            ? "Terjadi kendala saat memproses. Anda dapat mengulang proses."
-            : "Halaman ini memperbarui status secara otomatis. Anda tidak perlu memuat ulang halaman."}
+            ? "Videomu belum berhasil dibuat. Tenang, kamu bisa mencobanya lagi."
+            : "Tunggu sebentar ya. Halaman ini berubah sendiri saat videomu selesai."}
         </p>
       </div>
 
-      <Card className="border-border shadow-md">
+      <Card className="border-border shadow-md jo-fade-up jo-delay-1">
         <CardContent className="pt-6 flex flex-col gap-6">
           {isFailed ? (
-            <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-800 flex flex-col gap-2.5 animate-in fade-in">
+            <div className="p-4 rounded-xl border border-red-200 bg-red-50 text-red-800 flex flex-col gap-2.5 jo-pop">
               <div className="flex items-center gap-2 font-semibold text-sm">
                 <AlertCircle className="size-5 text-red-600 shrink-0" />
-                <span>Pemrosesan gagal</span>
+                <span>Video belum jadi</span>
               </div>
               <p className="text-xs text-red-700 leading-relaxed">{errorMsg}</p>
               <div>
@@ -130,7 +138,7 @@ export default function ProcessStatusPage() {
                   className="text-xs bg-white text-red-700 border-red-300 hover:bg-red-50 cursor-pointer h-9"
                 >
                   <RefreshCw className="size-3.5 mr-1" />
-                  Coba Lagi (Retry)
+                  Coba lagi
                 </Button>
               </div>
             </div>
@@ -192,10 +200,42 @@ export default function ProcessStatusPage() {
               <div className="text-center">
                 <PanduanButton akhirLabel="Mengerti" className="text-xs text-primary" />
               </div>
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setLeaveOpen(true)}
+                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer"
+                >
+                  Lihat Riwayat dulu
+                </button>
+              </div>
             </>
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base">Tinggalkan halaman ini?</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm">
+              Videomu tetap dibuat di belakang layar. Kalau sudah selesai, kamu bisa
+              membukanya dari Riwayat.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2 sm:gap-0">
+            <AlertDialogCancel className="text-sm h-10 cursor-pointer w-full sm:w-auto">
+              Tetap di sini
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => navigate("/history")}
+              className="text-sm h-10 cursor-pointer w-full sm:w-auto"
+            >
+              Ke Riwayat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

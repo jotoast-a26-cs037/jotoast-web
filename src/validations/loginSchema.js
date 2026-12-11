@@ -5,14 +5,14 @@ export const loginSchema = Joi.object({
     .trim()
     .required()
     .messages({
-      "string.empty": "Username tidak boleh kosong",
-      "any.required": "Username wajib diisi",
+      "string.empty": "Nama pengguna belum diisi",
+      "any.required": "Nama pengguna belum diisi",
     }),
   password: Joi.string()
     .required()
     .messages({
-      "string.empty": "Kata sandi tidak boleh kosong",
-      "any.required": "Kata sandi wajib diisi",
+      "string.empty": "Kata sandi belum diisi",
+      "any.required": "Kata sandi belum diisi",
     }),
   rememberMe: Joi.boolean().optional(),
 });

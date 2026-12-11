@@ -7,10 +7,10 @@ export const contentSchema = Joi.object({
     .max(100)
     .required()
     .messages({
-      "string.empty": "Nama menu wajib diisi",
-      "string.min": "Nama menu minimal 3 karakter",
-      "string.max": "Nama menu maksimal 100 karakter",
-      "any.required": "Nama menu wajib diisi",
+      "string.empty": "Nama menu belum diisi. Pilih dari daftar atau ketik sendiri.",
+      "string.min": "Nama menu terlalu pendek, tulis minimal 3 huruf.",
+      "string.max": "Nama menu terlalu panjang, maksimal 100 huruf.",
+      "any.required": "Nama menu belum diisi. Pilih dari daftar atau ketik sendiri.",
     }),
   description: Joi.string()
     .trim()
@@ -18,10 +18,10 @@ export const contentSchema = Joi.object({
     .max(500)
     .required()
     .messages({
-      "string.empty": "Deskripsi wajib diisi. Ceritakan rasa, tekstur, atau bahan khasnya.",
-      "string.min": "Deskripsi terlalu singkat. Tulis minimal 20 karakter agar AI punya bahan.",
-      "string.max": "Deskripsi maksimal 500 karakter.",
-      "any.required": "Deskripsi produk wajib diisi",
+      "string.empty": "Ceritanya belum diisi. Sebut rasa, tekstur, atau bahan khasnya.",
+      "string.min": "Ceritanya masih terlalu singkat. Tulis minimal 20 huruf supaya AI punya bahan.",
+      "string.max": "Ceritanya terlalu panjang, maksimal 500 huruf.",
+      "any.required": "Ceritanya belum diisi. Sebut rasa, tekstur, atau bahan khasnya.",
     }),
   promotionGoal: Joi.string()
     .trim()
@@ -29,10 +29,10 @@ export const contentSchema = Joi.object({
     .max(200)
     .required()
     .messages({
-      "string.empty": "Tujuan promosi wajib diisi. Pilih salah satu atau tulis sendiri.",
-      "string.min": "Tujuan promosi minimal 5 karakter",
-      "string.max": "Tujuan promosi maksimal 200 karakter.",
-      "any.required": "Tujuan promosi wajib diisi",
+      "string.empty": "Pilih salah satu tujuan promosi.",
+      "string.min": "Pilih salah satu tujuan promosi.",
+      "string.max": "Pilih salah satu tujuan promosi.",
+      "any.required": "Pilih salah satu tujuan promosi.",
     }),
   contentType: Joi.string()
     .required()

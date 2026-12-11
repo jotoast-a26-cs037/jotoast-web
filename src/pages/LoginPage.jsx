@@ -117,7 +117,7 @@ export default function LoginPage() {
         </div>
 
         {/* Card Form */}
-        <Card className="border-border shadow-xl shadow-black/5">
+        <Card className="border-border shadow-xl shadow-black/5 jo-fade-up">
           <CardHeader className="text-center pb-2">
             <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
               Masuk
@@ -130,7 +130,7 @@ export default function LoginPage() {
           <CardContent>
             {/* Feedback Notifications */}
             {errorMessage && (
-              <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/80 p-3 text-sm text-red-700 animate-in fade-in">
+              <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/80 p-3 text-sm text-red-700 jo-pop" role="alert">
                 <AlertCircle className="size-5 shrink-0 text-red-500 mt-0.5" />
                 <div className="flex-1 text-xs sm:text-sm font-medium">
                   {errorMessage}
@@ -139,7 +139,7 @@ export default function LoginPage() {
             )}
 
             {successMessage && (
-              <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-sm text-emerald-700 animate-in fade-in">
+              <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-sm text-emerald-700 jo-pop" role="status">
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-500 mt-0.5" />
                 <div className="flex-1 text-xs sm:text-sm font-medium">
                   {successMessage}
@@ -171,7 +171,7 @@ export default function LoginPage() {
                   />
                 </div>
                 {errors.identifier && (
-                  <p className="text-xs text-destructive font-medium flex items-center gap-1.5 mt-1 animate-in fade-in">
+                  <p className="text-xs text-destructive font-medium flex items-center gap-1.5 mt-1 jo-pop" role="alert">
                     <AlertCircle className="size-3.5 shrink-0" />
                     <span>{errors.identifier}</span>
                   </p>
@@ -215,7 +215,7 @@ export default function LoginPage() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-xs text-destructive font-medium flex items-center gap-1.5 mt-1 animate-in fade-in">
+                  <p className="text-xs text-destructive font-medium flex items-center gap-1.5 mt-1 jo-pop" role="alert">
                     <AlertCircle className="size-3.5 shrink-0" />
                     <span>{errors.password}</span>
                   </p>
@@ -243,13 +243,13 @@ export default function LoginPage() {
               {/* Submit Button */}
               <Button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || !!successMessage}
                 className="w-full h-11 text-sm font-medium shadow-md shadow-primary/20 hover:shadow-lg transition-all cursor-pointer"
               >
                 {isLoading ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    <span>Sedang Masuk...</span>
+                    <span>Sedang masuk...</span>
                   </>
                 ) : (
                   <span>Masuk</span>

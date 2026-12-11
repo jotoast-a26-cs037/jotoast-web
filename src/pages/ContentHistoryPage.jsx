@@ -26,12 +26,20 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { listContents, deleteContent, apiErrorMessage } from "@/lib/contentApi";
+import logoJotoast from "@/assets/jotoast-logo.png";
 
 const STATUS_BADGE = {
   berhasil: { label: "Selesai", cls: "text-emerald-700 bg-emerald-50 border-emerald-200" },
   memproses: { label: "Diproses", cls: "text-amber-700 bg-amber-50 border-amber-200" },
   menunggu: { label: "Menunggu", cls: "text-amber-700 bg-amber-50 border-amber-200" },
   gagal: { label: "Gagal", cls: "text-red-700 bg-red-50 border-red-200" },
+};
+
+// Video dianggap "baru" selama 24 jam sejak dibuat, lalu penandanya hilang sendiri.
+const BARU_MS = 24 * 60 * 60 * 1000;
+const isBaru = (item, now) => {
+  const dibuat = new Date(item.createdAt).getTime();
+  return item.status !== "gagal" && Number.isFinite(dibuat) && now - dibuat >= 0 && now - dibuat < BARU_MS;
 };
 
 const formatDuration = (s) => {
@@ -115,6 +123,14 @@ export default function ContentHistoryPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notice, setNotice] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  // Jam yang diperbarui tiap menit, supaya penanda "Baru" hilang sendiri tanpa muat ulang halaman.
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,13 +157,21 @@ export default function ContentHistoryPage() {
   }, [items, searchTerm]);
 
   const handleDelete = async (id) => {
+    setDeleting(true);
+    setNotice("");
+    const mulai = Date.now();
     try {
       await deleteContent(id);
+      // Animasi tampil minimal 0,8 detik supaya tidak berkedip kalau server cepat.
+      const sisa = 800 - (Date.now() - mulai);
+      if (sisa > 0) await new Promise((r) => setTimeout(r, sisa));
       setItems((prev) => prev.filter((item) => item.id !== id));
     } catch (err) {
-      setNotice(apiErrorMessage(err, "Gagal menghapus konten."));
+      setNotice(apiErrorMessage(err, "Gagal menghapus video. Coba lagi."));
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
     }
-    setDeleteTarget(null);
   };
 
   const handleDownload = (item) => {
@@ -237,10 +261,13 @@ export default function ContentHistoryPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {filtered.map((item) => {
             const badge = STATUS_BADGE[item.status] ?? STATUS_BADGE.menunggu;
+            const baru = isBaru(item, now);
             return (
               <Card
                 key={item.id}
-                className="group border-slate-200/80 hover:border-primary/50 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col"
+                className={`group ${
+                  baru ? "border-primary/60 ring-1 ring-primary/30" : "border-slate-200/80"
+                } hover:border-primary/50 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col`}
               >
                 <Link
                   to={`/history/${item.id}`}
@@ -255,6 +282,17 @@ export default function ContentHistoryPage() {
                       !item.videoUrl.includes("example.invalid")
                     }
                   />
+                  {baru && (
+                    <div className="absolute top-2.5 left-2.5">
+                      <Badge
+                        variant="secondary"
+                        title="Dibuat kurang dari 24 jam lalu"
+                        className="text-[10px] bg-primary text-primary-foreground border-0 font-semibold"
+                      >
+                        Baru
+                      </Badge>
+                    </div>
+                  )}
                   <div className="absolute top-2.5 right-2.5">
                     <Badge variant="secondary" className="text-[10px] bg-black/60 text-white border-0 font-medium">
                       {formatDuration(durationOf(item))}
@@ -329,36 +367,53 @@ export default function ContentHistoryPage() {
         </div>
       )}
 
-      {/* Dialog konfirmasi hapus */}
+      {/* Dialog konfirmasi hapus. Saat menghapus, isinya diganti animasi logo dan dialog tidak bisa ditutup. */}
       <AlertDialog
         open={!!deleteTarget}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (!open && !deleting) setDeleteTarget(null);
         }}
       >
         <AlertDialogContent className="sm:max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-base text-slate-900">
-              Hapus Riwayat Konten?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-500">
-              Apakah Anda yakin ingin menghapus <b>"{deleteTarget?.input?.productName}"</b> dari riwayat? Tindakan ini tidak dapat dibatalkan.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2 sm:gap-0">
-            <AlertDialogCancel
-              onClick={() => setDeleteTarget(null)}
-              className="text-xs h-9 cursor-pointer w-full sm:w-auto"
-            >
-              Batal
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteTarget && handleDelete(deleteTarget.id)}
-              className="text-xs h-9 bg-destructive text-white hover:bg-destructive/90 cursor-pointer w-full sm:w-auto"
-            >
-              Ya, Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
+          {deleting ? (
+            <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 py-6 text-center">
+              <img
+                src={logoJotoast}
+                alt=""
+                className="size-20 object-contain motion-safe:animate-bounce"
+              />
+              <AlertDialogTitle className="text-base text-slate-900">Menghapus video...</AlertDialogTitle>
+              <AlertDialogDescription className="text-xs text-slate-500">
+                Tunggu sebentar, jangan tutup halaman ini.
+              </AlertDialogDescription>
+            </div>
+          ) : (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-base text-slate-900">Hapus video ini?</AlertDialogTitle>
+                <AlertDialogDescription className="text-xs text-slate-500">
+                  <b>"{deleteTarget?.input?.productName}"</b> akan dihapus dari riwayat dan tidak bisa dikembalikan.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2 sm:gap-0">
+                <AlertDialogCancel
+                  onClick={() => setDeleteTarget(null)}
+                  className="text-xs h-9 cursor-pointer w-full sm:w-auto"
+                >
+                  Batal
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={(e) => {
+                    e.preventDefault(); // dialog tetap terbuka sampai penghapusan selesai
+                    if (deleteTarget && !deleting) handleDelete(deleteTarget.id);
+                  }}
+                  className="text-xs h-9 bg-destructive text-white hover:bg-destructive/90 cursor-pointer w-full sm:w-auto"
+                >
+                  Ya, hapus
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          )}
         </AlertDialogContent>
       </AlertDialog>
     </div>

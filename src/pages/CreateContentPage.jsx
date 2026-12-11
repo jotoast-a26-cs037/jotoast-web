@@ -8,7 +8,8 @@ import { ProductInfoForm } from "@/components/content/ProductInfoForm";
 import { VideoUploadSection } from "@/components/content/VideoUploadSection";
 import { contentSchema } from "@/validations/contentSchema";
 import { JOTOAST_PRESETS } from "@/data/mockData";
-import { TUJUAN_PROMOSI, cariMenu } from "@/data/menuJotoast";
+import { cariMenu } from "@/data/menuJotoast";
+import { TUJUAN_BAWAAN, normTujuan } from "@/data/tujuanPromosi";
 import {
   readVideoMeta,
   uploadVideo,
@@ -24,22 +25,26 @@ const formatDuration = (s) => {
 
 // Samakan dengan MAX_UPLOAD_MB di .env API.
 const MAKS_UKURAN_MB = 100;
+// Samakan dengan MAX_VIDEO_MB di .env layanan AI (total semua video dalam satu konten).
+const MAKS_TOTAL_MB = 150;
 const MAKS_KLIP = 5;
+const MB = 1024 * 1024;
+const fmtMb = (bytes) => (bytes / MB).toFixed(1);
 const FORMAT_OK = ["video/mp4", "video/quicktime", "video/webm"];
 
-// API hanya punya "instagram" atau "tiktok", jadi "Instagram & TikTok" tidak dipakai lagi.
-const normPlatform = (p) => {
-  const v = String(p || "").toLowerCase();
-  return v.includes("tiktok") && !v.includes("instagram") ? "TikTok" : "Instagram Reels";
+// Jenis konten, platform, dan gaya video tidak lagi dipilih pemilik.
+// Nilainya tetap dikirim ke API (kontrak tidak berubah): satu gaya cepat & energik untuk semua video.
+const TETAP = {
+  contentType: "Rekomendasi Menu Favorit",
+  platform: "Instagram Reels",
+  videoStyle: "Cepat & Energetik",
 };
 
 const KOSONG = {
   productName: "",
   description: "",
-  promotionGoal: "",
-  contentType: "Rekomendasi Menu Favorit",
-  platform: "Instagram Reels",
-  videoStyle: "Estetik & Cinematic",
+  promotionGoal: TUJUAN_BAWAAN,
+  ...TETAP,
 };
 
 export default function CreateContentPage() {
@@ -58,10 +63,8 @@ export default function CreateContentPage() {
           return {
             productName: parsed.productName,
             description: parsed.description || "",
-            promotionGoal: parsed.promotionGoal || "",
-            contentType: parsed.contentType || "Rekomendasi Menu Favorit",
-            platform: normPlatform(parsed.platform),
-            videoStyle: parsed.videoStyle || "Estetik & Cinematic",
+            promotionGoal: normTujuan(parsed.promotionGoal),
+            ...TETAP,
           };
         }
       }
@@ -129,14 +132,6 @@ export default function CreateContentPage() {
     setErrors((prev) => ({ ...prev, [name]: error ? error.details[0].message : "" }));
   };
 
-  // Handle Select Changes
-  const handleSelectChange = (name, value) => {
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
-
   // Load Preset Menu JoToast
   const applyPreset = (preset) => {
     // Klik preset yang sedang aktif = kosongkan lagi formulir.
@@ -150,10 +145,8 @@ export default function CreateContentPage() {
     setFormData({
       productName: preset.productName,
       description: preset.description,
-      promotionGoal: preset.promotionGoal,
-      contentType: preset.contentType,
-      platform: normPlatform(preset.platform),
-      videoStyle: preset.videoStyle,
+      promotionGoal: normTujuan(preset.promotionGoal),
+      ...TETAP,
     });
     setErrors({});
   };
@@ -165,14 +158,9 @@ export default function CreateContentPage() {
     setErrors((prev) => ({ ...prev, productName: "" }));
   };
 
-  // Pilih tujuan promosi lewat chip (mengisi kolom, tetap bisa diedit)
+  // Pilih tujuan promosi (tiga pilihan)
   const handlePickGoal = (tujuan) => {
-    // Tujuan promosi ikut menentukan jenis konten (masih bisa diubah di Pengaturan lanjutan)
-    setFormData((prev) => ({
-      ...prev,
-      promotionGoal: tujuan.value,
-      contentType: tujuan.jenisKonten || prev.contentType,
-    }));
+    setFormData((prev) => ({ ...prev, promotionGoal: tujuan.value }));
     setErrors((prev) => ({ ...prev, promotionGoal: "" }));
   };
 
@@ -182,6 +170,7 @@ export default function CreateContentPage() {
     const pesan = [];
     const diterima = [];
     let sisa = MAKS_KLIP - videos.length;
+    let totalByte = videos.reduce((sum, v) => sum + v.file.size, 0);
 
     for (const file of files) {
       const ada =
@@ -190,14 +179,23 @@ export default function CreateContentPage() {
       if (ada) {
         pesan.push(`${file.name}: sudah ada di daftar.`);
       } else if (!FORMAT_OK.includes(file.type)) {
-        pesan.push(`${file.name}: format tidak didukung. Pakai MP4 atau MOV.`);
-      } else if (file.size > MAKS_UKURAN_MB * 1024 * 1024) {
-        pesan.push(`${file.name}: terlalu besar (maksimal ${MAKS_UKURAN_MB} MB).`);
+        pesan.push(`${file.name}: format tidak didukung. Pakai MP4, MOV, atau WebM.`);
+      } else if (file.size > MAKS_UKURAN_MB * MB) {
+        pesan.push(
+          `${file.name} berukuran ${fmtMb(file.size)} MB, melebihi batas ${MAKS_UKURAN_MB} MB per video. Pilih video yang lebih pendek.`
+        );
       } else if (sisa <= 0) {
-        pesan.push(`${file.name}: melebihi batas ${MAKS_KLIP} klip.`);
+        pesan.push(
+          `${file.name}: tidak dimasukkan. Maksimal ${MAKS_KLIP} video, hapus satu dulu kalau mau menambah.`
+        );
+      } else if (totalByte + file.size > MAKS_TOTAL_MB * MB) {
+        pesan.push(
+          `${file.name} (${fmtMb(file.size)} MB) tidak dimasukkan karena total video akan jadi ${fmtMb(totalByte + file.size)} MB, melebihi batas ${MAKS_TOTAL_MB} MB. Hapus satu video atau pilih video yang lebih pendek.`
+        );
       } else {
         diterima.push(file);
         sisa -= 1;
+        totalByte += file.size;
       }
     }
 
@@ -266,6 +264,13 @@ export default function CreateContentPage() {
     }
     if (videos.length > MAKS_KLIP) {
       setVideoError(`Maksimal ${MAKS_KLIP} video per konten.`);
+      return;
+    }
+    const totalKirim = videos.reduce((sum, v) => sum + v.file.size, 0);
+    if (totalKirim > MAKS_TOTAL_MB * MB) {
+      setVideoError(
+        `Total video ${fmtMb(totalKirim)} MB, melebihi batas ${MAKS_TOTAL_MB} MB. Hapus satu video atau pilih video yang lebih pendek.`
+      );
       return;
     }
 
@@ -346,10 +351,8 @@ export default function CreateContentPage() {
             formData={formData}
             errors={errors}
             onInputChange={handleInputChange}
-            onSelectChange={handleSelectChange}
             menuSuggestions={cariMenu(formData.productName)}
             onPickMenu={handlePickMenu}
-            goalOptions={TUJUAN_PROMOSI}
             onPickGoal={handlePickGoal}
             onFieldBlur={handleBlur}
           />
