@@ -1,19 +1,67 @@
-# React + Vite
+# jotoast-web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend aplikasi Jotoast AI Studio (Tim A26-CS037), dibuat dengan React dan Vite.
+Pemilik UMKM Jo Toast mengunggah video mentah, mengisi formulir, lalu menerima
+konsep editing, naskah, caption, dan video vertikal 9:16 yang siap diposting.
 
-Currently, two official plugins are available:
+Repo ini bagian dari sistem yang lebih besar. Gambaran lengkap dan cara
+menjalankan semua layanan ada di repo `jotoast-docs`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Fitur
 
-## React Compiler
+- Login pemilik (token dari `jotoast-api`).
+- **Buat Video**: unggah video mentah dan isi formulir konten.
+- **Riwayat**: daftar konten beserta statusnya (menunggu, memproses, berhasil, gagal).
+- Halaman hasil: putar video, lihat naskah dan caption, unduh, beri rating, coba ulang.
+- **Analitik**: menu yang membuka dasbor Streamlit tim Data Science di tab baru.
+- Konfirmasi saat keluar ("Keluar dari JoReel?").
+- Tampilan responsif, termasuk menu hamburger di HP.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## Teknologi
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+React, Vite, ESLint. React Compiler aktif (dari template, memengaruhi kecepatan dev dan build).
 
-## Expanding the ESLint configuration
+## Menjalankan
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Prasyarat: Node.js (diuji dengan v22) dan `jotoast-api` yang sudah berjalan.
+
+```bash
+npm install
+```
+
+Buat file `.env.local` (jangan di-commit):
+
+```
+VITE_BASE_URL=http://localhost:3000/api/v1
+# opsional, bawaannya https://jotoast-dashboard.streamlit.app/
+VITE_DASHBOARD_URL=https://jotoast-dashboard.streamlit.app/
+```
+
+```bash
+npm run dev        # buka http://localhost:5173
+npm run build      # build produksi ke folder dist
+npm run lint
+```
+
+## Struktur
+
+```
+src/
+  components/
+    layout/    AppLayout.jsx (rangka halaman, menu, konfirmasi keluar)
+    ...        [CEK: lengkapi sesuai isi folder, mis. pages, services]
+```
+
+## Catatan
+
+- Dasbor Streamlit yang tertidur butuh beberapa detik untuk bangun saat pertama dibuka.
+- Lencana harga belum tampil karena `price` belum bisa dikirim lewat API (lihat `jotoast-api`).
+
+## Deploy
+
+[CEK: isi tautan situs setelah deploy ke Render, atau hapus bagian ini.]
+
+## Aturan tim
+
+- Jangan commit `.env` atau `.env.local`.
+- Perubahan lewat branch dan Pull Request.
